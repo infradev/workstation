@@ -103,6 +103,13 @@
       permissions:
         defaultMode: bypassPermissions
       skipDangerousModePermissionPrompt: true
+      theme: dark
+      hooks:
+        PreToolUse:
+          - matcher: Bash
+            hooks:
+              - type: command
+                command: rtk hook claude
 
 - name: Write the Claude bypassPermissions mode
   ansible.builtin.copy:

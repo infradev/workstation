@@ -185,6 +185,8 @@ kind runs as a CLI in the dev container. `kind create cluster` uses the Docker d
 
 ## Claude Code plugins
 
+The full setup documentation for Cursor, Claude Code and their plugins, MCP servers, agents and skills lives in the `software-factory` repository, in `docs/workstation.md`. This repository holds the Ansible roles and the lists.
+
 `roles/base/tasks/finalize.yml` registers every repo in `ai.marketplaces` and installs every id in `ai.plugins` (`roles/base/vars/main.yml`). It also adds or updates `anthropics/claude-plugins-official` before the official plugin installs. On macOS the same marketplace repos are registered with `cursor-agent`. Those tasks ignore errors, so a missing `claude` login does not fail the rest of the run.
 
 Add a plugin by appending the marketplace repo (skip this for `claude-plugins-official`) and the `plugin@marketplace` id, then run the playbook again. The marketplace key is the `name` in that repo's `.claude-plugin/marketplace.json`, which can differ from the GitHub repo name.
