@@ -3,11 +3,13 @@ install:
 	# sudo apt install -y ansible | true
 	ansible-galaxy collection install -r ../../requirements.yml
 
+# EXTRA passes ansible-playbook flags, for example a headless runner:
+#   make run EXTRA="--skip-tags gui -e export_github_token=false"
 run:
 	@if sudo -n true >/dev/null 2>&1; then \
-		ansible-playbook -i inventory ansible.yml; \
+		ansible-playbook -i inventory ansible.yml $(EXTRA); \
 	else \
-		ansible-playbook -i inventory ansible.yml --ask-become-pass; \
+		ansible-playbook -i inventory ansible.yml --ask-become-pass $(EXTRA); \
 	fi
 
 # One-time bootstrap on a fresh cloud VM (default user is usually "ubuntu"):
