@@ -78,7 +78,12 @@ export HISTSIZE=1000000
 export HISTTIMEFORMAT="%F %T "
 
 # logins
+{% if export_github_token | default(true) | bool %}
 export GITHUB_PERSONAL_ACCESS_TOKEN="$(gh auth token | tr -d '[:space:]')"
+{% else %}
+# GITHUB_PERSONAL_ACCESS_TOKEN is not exported here (export_github_token=false, runner host).
+# Read it inside the one command that needs it: GITHUB_PERSONAL_ACCESS_TOKEN="$(gh auth token)" <cmd>
+{% endif %}
 
 ulimit -n 10240
 uname -n -r -m
