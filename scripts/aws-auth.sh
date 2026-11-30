@@ -67,7 +67,12 @@ fi
 # Use SSO if requested
 if [ "$USE_SSO" = true ]; then
     echo "Authenticating with AWS SSO..."
-    aws sso login
+    # No display (SSH session, VPS, container): use the device code flow.
+    if [ -z "${DISPLAY:-}" ] && [ "$(uname -s)" != "Darwin" ]; then
+        aws sso login --use-device-code
+    else
+        aws sso login
+    fi
 
     # Verify authentication
     echo "Verifying authentication..."
