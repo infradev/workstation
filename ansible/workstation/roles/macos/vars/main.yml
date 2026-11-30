@@ -34,6 +34,7 @@ homebrew:
   - openssl
   - pv
   - python3
+  - rtk
   - sops
   - stern
   - telnet
@@ -46,6 +47,7 @@ homebrew:
   - yq
 
 homebrew_cask:
+  - aws-vpn-client
   - claude
   - claude-code
   - cursor
