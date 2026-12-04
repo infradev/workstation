@@ -50,7 +50,6 @@ homebrew_cask:
   - aws-vpn-client
   - claude
   - claude-code
-  - cursor
   - cursor-cli
   - dbeaver-community
   - docker-desktop
@@ -59,6 +58,7 @@ homebrew_cask:
   - google-chrome
   - google-drive
   - granola
+  - grok-build-app
   - iterm2
   - multipass
   - session-manager-plugin
