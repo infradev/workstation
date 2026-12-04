@@ -97,7 +97,7 @@ Role vars are the lists. The playbook and `tests/verify_provision.sh` read them,
 | Apt repositories for one architecture and Ubuntu major version | `ansible/workstation/roles/debian/vars/<arch>-<major>.yml` |
 | Homebrew formulae, casks, and macOS-only editor extensions | `ansible/workstation/roles/macos/vars/main.yml` |
 
-On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt, and Terramate; tflint plus the AWS, Azure, and GCP rulesets; terraform-docs, infracost, checkov, tfsec, terrascan, sops), and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). tenv comes from the tofuutils Cloudsmith apt repo at the version in `tool_versions.tenv`. Finalize installs pre-commit with `uv` on macOS and Ubuntu, then runs `pre-commit install` when this repository still has a `.git` directory.
+On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt, and Terramate; tflint plus the AWS, Azure, and GCP rulesets; terraform-docs, infracost, checkov, tfsec, terrascan, sops), and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). tenv comes from the tofuutils Cloudsmith apt repo at the version in `tool_versions.tenv`. Finalize installs pre-commit with `uv` on macOS and Ubuntu, then runs `pre-commit install` when this repository still has a `.git` directory and `.git/hooks` is writable. The devcontainer CI checkout is owned by the runner, so that job skips the hook.
 
 On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud, and the desktop apps in `homebrew_cask`. Cursor extensions are `vscode.extensions.common` plus `client_extensions` (Remote SSH and Dev Containers). The Debian host does not run `cursor --install-extension`; the Dev Container installs its extension set from `customizations.vscode` in `.devcontainer/devcontainer.json`.
 
@@ -115,7 +115,7 @@ The `base` role writes these under `$HOME`:
 - `.claude/CLAUDE.md` with `force: false`. A later tool may append to it; a second playbook run leaves the file in place.
 - On macOS, `.cursor/rules/workstation.mdc` with `alwaysApply: true` and the same instructions. Cursor loads that file.
 
-Git commits use `Alexandre Souza` / `alexandre@infradev.com.br`. The base role writes that into `~/.gitconfig`. The image build writes it again from `.devcontainer/.env`. Change both places together. The role also sets `core.editor` to `vim` and clones `https://github.com/infradev/workstation.git` into `~/projects/infradev/workstation` (`update: no`, errors ignored). A copied devcontainer downloads that same public `main` tree in `post-create` when the project does not contain the playbook, then removes `.git`.
+Git commits use `Alexandre Souza` / `alexandre@infradev.com.br`. The base role writes that into `~/.gitconfig`. The image build writes it again from `.devcontainer/.env`. Change both places together. The role also sets `core.editor` to `vim` and clones `https://github.com/infradev/workstation.git` into `~/projects/infradev/workstation` (`update: no`, errors ignored). The private `software-factory` repo is cloned only when `git ls-remote` succeeds without a credential prompt, so CI skips it. A machine with `gh auth setup-git` still clones it. A copied devcontainer downloads that same public `main` tree in `post-create` when the project does not contain the playbook, then removes `.git`.
 
 Finalize in the base role turns off agent signatures in the user config, on the host and in the container. `~/.claude/settings.json` gets `includeCoAuthoredBy` set to false. `~/.cursor/cli-config.json` gets `attributeCommitsToAgent` and `attributePRsToAgent` set to false. Other keys in those files stay.
 
@@ -226,7 +226,7 @@ pre-commit run shellcheck --all-files
 pre-commit run --files path/to/file
 ```
 
-`pre-commit install` wires those checks to `git commit`. Finalize does that when this repository still has a `.git` directory. If `pre-commit` is not on `PATH`, run `uv tool install pre-commit`.
+`pre-commit install` wires those checks to `git commit`. Finalize does that when this repository still has a `.git` directory and `.git/hooks` is writable. If `pre-commit` is not on `PATH`, run `uv tool install pre-commit`.
 
 Run the same workflow locally with [act](https://github.com/nektos/act). `.actrc` selects the runner image:
 
