@@ -31,8 +31,10 @@ repos:
     rev: v26.10.1
     hooks:
       - id: ansible-lint
-        # Hook upstream pins 3.14; system Python here is 3.12 (still supported).
-        language_version: python3.12
+        # Upstream pins python3.14. A python3.12 pin then fails in CI, which
+        # only has 3.14, and a 3.14 pin fails on Ubuntu 24.04 and Macs whose
+        # pre-commit is 3.12. python3 uses the interpreter running pre-commit.
+        language_version: python3
         additional_dependencies:
           - ansible-core>=2.19.0
 
