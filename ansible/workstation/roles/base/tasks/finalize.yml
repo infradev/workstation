@@ -331,11 +331,22 @@
     - ansible_facts['os_family'] == 'Debian'
     - (cursor_remote_cli.stdout | default('')) | length > 0
 
+# graphify writes .cursor/rules in the playbook directory. The devcontainer CI
+# checkout is owned by the runner, so skip it there. A workstation can write
+# that directory and still gets the Cursor rule.
+- name: Check whether the playbook directory is writable
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}"
+  register: playbook_dir_stat
+
 - name: Register graphify with Cursor
   ansible.builtin.command: graphify cursor install
+  args:
+    chdir: "{{ playbook_dir }}"
   changed_when: true
   environment:
     PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
+  when: playbook_dir_stat.stat.writeable | default(false)
 
 - name: Add Cursor plugin marketplaces
   ansible.builtin.command: "cursor-agent plugin marketplace add https://github.com/{{ item }}.git"
