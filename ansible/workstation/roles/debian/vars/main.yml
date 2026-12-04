@@ -42,6 +42,7 @@ packages:
   - software-properties-common
   - telnet
   - "tenv={{ tool_versions.tenv }}"
+  - tmux
   - traceroute
   - unzip
   - vim
