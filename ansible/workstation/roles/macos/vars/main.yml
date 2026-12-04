@@ -39,6 +39,7 @@ homebrew:
   - stern
   - telnet
   - tenv
+  - tmux
   - tree
   - uv
   - vim
