@@ -68,7 +68,32 @@
     repo: "{{ item.repo }}"
     dest: "{{ local_home }}/{{ item.name }}"
     update: no
-  with_items: "{{ git_repos }}"
+  loop: "{{ git_repos | rejectattr('optional', 'defined') | list }}"
+  ignore_errors: yes
+
+# Probe before cloning so a missing GitHub login fails fast instead of
+# prompting. A workstation with gh auth setup-git still clones.
+- name: Probe optional git repos
+  ansible.builtin.command:
+    argv:
+      - git
+      - ls-remote
+      - --heads
+      - "{{ item.repo }}"
+  environment:
+    GIT_TERMINAL_PROMPT: "0"
+  loop: "{{ git_repos | selectattr('optional', 'defined') | list }}"
+  register: optional_git_repos
+  changed_when: false
+  failed_when: false
+
+- name: Checkout optional git repos
+  git:
+    repo: "{{ item.item.repo }}"
+    dest: "{{ local_home }}/{{ item.item.name }}"
+    update: no
+  loop: "{{ optional_git_repos.results | default([]) }}"
+  when: item.rc | default(1) == 0
   ignore_errors: yes
 
 - name: Checkout repos

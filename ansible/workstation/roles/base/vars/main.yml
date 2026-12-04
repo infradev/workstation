@@ -68,9 +68,11 @@ bashrc_includes:
 git_repos:
   - name: projects/infradev/workstation
     repo: https://github.com/infradev/workstation.git
-  # Private. Needs the Infradev GitHub login (gh auth setup-git). A failed clone is ignored.
+  # Private. Cloned only when git ls-remote succeeds without prompting
+  # (gh auth setup-git). CI and a devcontainer without that login skip it.
   - name: projects/software-factory
     repo: https://github.com/infradev/software-factory.git
+    optional: true
 
 repos: []
 
