@@ -26,6 +26,16 @@ while IFS= read -r package; do
   fi
 done < <(yaml "${DEBIAN_VARS}" '.packages[]')
 
+# Node.js 20 or later is first on PATH, and the npm tools report their pins.
+if command_exists node; then
+  reports_pin node "$(yaml "${DEBIAN_VARS}" '.tool_versions.node')" || true
+fi
+for tool in pnpm playwright-cli; do
+  if command_exists "${tool}"; then
+    reports_pin "${tool}" "$(yaml "${DEBIAN_VARS}" ".tool_versions.\"${tool//-/_}\"")" || true
+  fi
+done
+
 if grep -q -- '--skip-tags host' "${DEVCONTAINER}/post-create.sh"; then
   while IFS= read -r package; do
     [[ -n "${package}" ]] || continue

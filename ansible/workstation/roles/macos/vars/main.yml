@@ -13,6 +13,7 @@ homebrew:
   - direnv
   - gh
   - git
+  - gitleaks
   - gnupg
   - go
   - graphviz
@@ -32,6 +33,7 @@ homebrew:
   - node
   - nvm
   - openssl
+  - osv-scanner
   - pv
   - python3
   - rtk

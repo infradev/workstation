@@ -90,6 +90,7 @@ render() {
   local text="$1" home="$2" key value
   text="${text//\{\{ local_home \}\}/${home}}"
   text="${text//\{\{local_home\}\}/${home}}"
+  case "$(uname -m)" in x86_64) text="${text//\{\{ node_arch \}\}/x64}" ;; *) text="${text//\{\{ node_arch \}\}/arm64}" ;; esac
   while [[ "${text}" =~ \{\{[[:space:]]*tool_versions\.([A-Za-z0-9_]+)[[:space:]]*\}\} ]]; do
     key="${BASH_REMATCH[1]}"
     value="$(yaml "${DEBIAN_VARS}" ".tool_versions.${key}")"

@@ -67,4 +67,32 @@ for arch_file in "${debian_dir}"/*-*.yml; do
   fi
 done
 
+# The tools of the software-factory repository (plugins/software-factory/tools/core.yaml and its bars).
+for name in gitleaks osv-scanner; do
+  list_has "${name}" "${executables[@]}" || fail "${name} is not in remote_executables"
+  list_has "${name}" "${homebrew[@]}" || fail "${name} is not in the homebrew list"
+done
+# The sandbox of a run needs these two on Linux.
+for name in bubblewrap socat; do
+  list_has "${name}" "${packages[@]}" || fail "${name} is not in packages"
+done
+for key in claude_code gitleaks node osv_scanner playwright_cli pnpm; do
+  list_has "${key}" "${versions[@]}" || fail "tool_versions has no ${key}"
+done
+# Claude Code is the one version that the factory tests, and apt holds it there.
+list_has "claude-code={{ tool_versions.claude_code }}" "${packages[@]}" || fail "claude-code is not pinned to tool_versions.claude_code"
+grep -q 'selection: hold' "${ANSIBLE}/roles/debian/tasks/main.yml" || fail "the debian role does not hold claude-code"
+
+# An npm tool is pinned by version, and the install goes through the node of the playbook.
+if grep -nE '(npx|npm (install|i) ).*(@latest|[[:space:]]-g[[:space:]][^@[:space:]]+([[:space:]]|$))' "${DEBIAN_VARS}" "${BASE_VARS}" >/dev/null 2>&1; then
+  fail "an npm tool is not pinned by version"
+fi
+
+# Linux Mint is based on Ubuntu, so it uses the vars files of its Ubuntu release and has none of its own.
+for mint_file in "${debian_dir}"/*-22.yml; do
+  [[ ! -e "${mint_file}" ]] || fail "$(basename "${mint_file}") is a Linux Mint vars file: map Mint to its Ubuntu release"
+done
+grep -q 'ubuntu_major_version' "${ANSIBLE}/ansible.yml" || fail "ansible.yml does not map Linux Mint to its Ubuntu release"
+grep -q 'ubuntu_major_version' "${ANSIBLE}/roles/debian/tasks/main.yml" || fail "the debian role does not use ubuntu_major_version"
+
 finish "ansible vars ok"

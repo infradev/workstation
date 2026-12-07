@@ -7,9 +7,10 @@ packages:
   - apt-transport-https
   - azure-cli
   - bash-completion
+  - bubblewrap
   - build-essential
   - ca-certificates
-  - claude-code
+  - "claude-code={{ tool_versions.claude_code }}"
   - curl
   - direnv
   - gh
@@ -39,6 +40,7 @@ packages:
   - python3-debian
   - python3-pip
   - python3-venv
+  - socat
   - software-properties-common
   - telnet
   - "tenv={{ tool_versions.tenv }}"
@@ -67,6 +69,8 @@ host_packages:
 # Architecture fragments. Templated when the download lists below are used.
 deb_arch: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 gnu_arch: "{{ 'x86_64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
+gitleaks_arch: "{{ 'x64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
+node_arch: "{{ 'x64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 trivy_arch: "{{ '64bit' if ansible_facts['architecture'] == 'x86_64' else 'ARM64' }}"
 rtk_target: "{{ 'x86_64-unknown-linux-musl' if ansible_facts['architecture'] == 'x86_64' else 'aarch64-unknown-linux-gnu' }}"
 uv_target: "{{ 'x86_64-unknown-linux-gnu' if ansible_facts['architecture'] == 'x86_64' else 'aarch64-unknown-linux-gnu' }}"
@@ -83,6 +87,8 @@ remote_executables:
     url: "https://github.com/argoproj/argo-cd/releases/download/v{{ tool_versions.argocd }}/argocd-linux-{{ deb_arch }}"
   - name: aws-iam-authenticator
     url: "https://github.com/kubernetes-sigs/aws-iam-authenticator/releases/download/v{{ tool_versions.aws_iam_authenticator }}/aws-iam-authenticator_{{ tool_versions.aws_iam_authenticator }}_linux_{{ deb_arch }}"
+  - name: gitleaks
+    url: "https://github.com/gitleaks/gitleaks/releases/download/v{{ tool_versions.gitleaks }}/gitleaks_{{ tool_versions.gitleaks }}_linux_{{ gitleaks_arch }}.tar.gz"
   - name: hadolint
     url: "https://github.com/hadolint/hadolint/releases/download/v{{ tool_versions.hadolint }}/hadolint-linux-{{ gnu_arch }}"
   - name: helmfile
@@ -101,6 +107,8 @@ remote_executables:
   - name: mise
     url: "https://github.com/jdx/mise/releases/download/v{{ tool_versions.mise }}/mise-v{{ tool_versions.mise }}-linux-{{ mise_arch }}.tar.gz"
     archive_src: "mise/bin/mise"
+  - name: osv-scanner
+    url: "https://github.com/google/osv-scanner/releases/download/v{{ tool_versions.osv_scanner }}/osv-scanner_linux_{{ deb_arch }}"
   - name: rtk
     url: "https://github.com/rtk-ai/rtk/releases/download/v{{ tool_versions.rtk }}/rtk-{{ rtk_target }}.tar.gz"
   - name: sops
@@ -152,7 +160,12 @@ tenv_root: "{{ local_home }}/.local/share/tenv"
 # devcontainer; this forwards it into tenv commands when it is set.
 command_env: "{{ {'HOME': local_home, 'TENV_ROOT': tenv_root, 'TENV_AUTO_INSTALL': 'true'} | combine({'TENV_GITHUB_TOKEN': lookup('env', 'TENV_GITHUB_TOKEN')} if lookup('env', 'TENV_GITHUB_TOKEN') else {}) }}"
 
+# Node.js 20 or later has to come first on PATH, because `playwright-cli` refuses an older one and the apt
+# version of Ubuntu 24.04 is 18. It is unpacked in ~/.local/opt and linked into ~/.local/bin (node_links).
 archives:
+  - url: "https://nodejs.org/dist/v{{ tool_versions.node }}/node-v{{ tool_versions.node }}-linux-{{ node_arch }}.tar.xz"
+    dest: "{{ local_home }}/.local/opt"
+    creates: "{{ local_home }}/.local/opt/node-v{{ tool_versions.node }}-linux-{{ node_arch }}/bin/node"
   - url: "https://github.com/kubernetes-sigs/krew/releases/download/v{{ tool_versions.krew }}/krew-linux_{{ deb_arch }}.tar.gz"
     dest: "{{ local_home }}/.local/krew-install"
     creates: "{{ local_home }}/.krew/bin/kubectl-krew"
@@ -161,6 +174,16 @@ archives:
     extra_opts:
       - --strip-components=1
     creates: "{{ local_home }}/.nvm/nvm.sh"
+
+node_dir: "{{ local_home }}/.local/opt/node-v{{ tool_versions.node }}-linux-{{ node_arch }}"
+node_links: [corepack, node, npm, npx]
+
+# npm tools, each pinned by its version in tool_versions. They install into ~/.local, with the node above.
+npm_packages:
+  - name: "@playwright/cli"
+    version: "{{ tool_versions.playwright_cli }}"
+  - name: pnpm
+    version: "{{ tool_versions.pnpm }}"
 
 commands:
   - cmd: cd "$(mktemp -d)" && curl "https://awscli.amazonaws.com/awscli-exe-linux-{{ ansible_facts['architecture'] }}.zip" -o "awscliv2.zip" && unzip -u awscliv2.zip && sudo ./aws/install --update
@@ -183,6 +206,11 @@ tool_versions:
   aws_iam_authenticator: "0.7.24"
   # renovate: datasource=pypi depName=checkov
   checkov: "3.4.3"
+  # The one version that the factory tests (`tested` in plugins/software-factory/tools/core.yaml of
+  # infradev/software-factory). It is bumped by hand with that file, and apt holds it.
+  claude_code: "2.1.331-1"
+  # renovate: datasource=github-releases depName=gitleaks/gitleaks extractVersion=^v(?<version>.+)$
+  gitleaks: "8.30.1"
   # renovate: datasource=gitlab-releases depName=gitlab-org/cli registryUrl=https://gitlab.com extractVersion=^v(?<version>.+)$
   glab: "1.128.0"
   # renovate: datasource=github-releases depName=hadolint/hadolint extractVersion=^v(?<version>.+)$
@@ -201,8 +229,16 @@ tool_versions:
   kubectx: "0.11.0"
   # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
   mise: "2026.11.3"
+  # renovate: datasource=node-version depName=node
+  node: "24.23.0"
   # renovate: datasource=github-releases depName=nvm-sh/nvm extractVersion=^v(?<version>.+)$
   nvm: "0.41.0"
+  # renovate: datasource=github-releases depName=google/osv-scanner extractVersion=^v(?<version>.+)$
+  osv_scanner: "2.7.1"
+  # renovate: datasource=npm depName=@playwright/cli
+  playwright_cli: "0.1.25"
+  # renovate: datasource=npm depName=pnpm
+  pnpm: "10.30.3"
   # renovate: datasource=github-releases depName=rtk-ai/rtk extractVersion=^v(?<version>.+)$
   rtk: "1.1.0"
   # renovate: datasource=github-releases depName=getsops/sops extractVersion=^v(?<version>.+)$
