@@ -2,7 +2,7 @@
 
 - name: Include vars
   include_vars:
-    file: "{{ architecture }}-{{ distribution_major_version }}.yml"
+    file: "{{ architecture }}-{{ ubuntu_major_version }}.yml"
 
 - name: Ensure groups exist
   group:
@@ -94,6 +94,13 @@
   apt:
     name: "{{ packages }}"
     state: present
+    allow_change_held_packages: true
+  become: true
+
+- name: Hold claude-code at its pinned version
+  ansible.builtin.dpkg_selections:
+    name: claude-code
+    selection: hold
   become: true
 
 - name: Install host-only packages
@@ -122,6 +129,12 @@
   with_items: "{{ remote_executables }}"
   when: item.url.endswith("tar.gz") or item.url.endswith("tgz")
 
+- name: Create the folder of the unpacked tools
+  ansible.builtin.file:
+    path: "{{ local_home }}/.local/opt"
+    state: directory
+    mode: "0755"
+
 - name: Unpack archives
   ansible.builtin.unarchive:
     src: "{{ item.url }}"
@@ -138,6 +151,34 @@
     remote_src: true
   loop: "{{ remote_executables + tflint_plugins }}"
   when: item.url is defined and item.url.endswith('.zip')
+
+- name: Link node and its tools first in ~/.local/bin
+  ansible.builtin.file:
+    src: "{{ node_dir }}/bin/{{ item }}"
+    dest: "{{ bin_path }}/{{ item }}"
+    state: link
+    force: true
+  loop: "{{ node_links }}"
+
+# The prefix is ~/.local, so the tools land in ~/.local/bin, next to node.
+- name: Install the npm tools at their pinned versions
+  community.general.npm:
+    name: "{{ item.name }}"
+    version: "{{ item.version }}"
+    global: true
+    executable: "{{ bin_path }}/npm"
+  environment:
+    PATH: "{{ bin_path }}:{{ ansible_facts['env']['PATH'] }}"
+    npm_config_prefix: "{{ local_home }}/.local"
+  loop: "{{ npm_packages }}"
+
+# The command calls sudo itself for the system libraries of the browser.
+- name: Install the browser of playwright-cli
+  ansible.builtin.command:
+    cmd: "{{ bin_path }}/playwright-cli install-browser chromium --with-deps"
+    creates: "{{ local_home }}/.cache/ms-playwright/chromium-*"
+  environment:
+    PATH: "{{ bin_path }}:{{ ansible_facts['env']['PATH'] }}"
 
 - name: Write tflint plugin config
   ansible.builtin.template:
