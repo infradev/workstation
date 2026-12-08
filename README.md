@@ -193,7 +193,7 @@ Add a plugin by appending the marketplace repo (skip this for `claude-plugins-of
 
 After those installs, finalize copies `caveman-statusline.sh` into `~/.claude/hooks/` and `ponytail-statusline.sh` into `~/.claude/`. It sets `statusLine` in `~/.claude/settings.json` when both scripts exist. Other keys in that file stay.
 
-Skills that ship as a `SKILL.md` directory, with no marketplace manifest, are `ai.manual_skills` in `roles/base/vars/main.yml`. Finalize clones each one into `~/.claude/skills/` (a sparse checkout when `subpath` is set), links that directory into `~/.cursor/skills/`, and runs `npx apex-skills`. A skill directory that already exists is left in place.
+Skills that ship as a `SKILL.md` directory, with no marketplace manifest, are `ai.manual_skills` in `roles/base/vars/main.yml`. Finalize clones each one into `~/.claude/skills/` (a sparse checkout when `subpath` is set), links that directory into `~/.cursor/skills/`, and runs `npx apex-skills` at the version in `npx_versions.apex_skills`. A skill directory that already exists is left in place.
 
 ## Extending a copy of the Dev Container
 
@@ -238,7 +238,7 @@ gh act -s GITHUB_TOKEN="$(gh auth token)"
 
 ## Version updates
 
-Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the Dev Container feature `docker-in-docker`, and `tool_versions`. The `# renovate:` comment above each pin names the release. Do not delete those comments. Renovate turns on GitHub auto-merge. The pull request merges after the required checks pass. Allow auto-merge in the repository settings, and mark the `workstation` and `lint` jobs as required checks. Install the Renovate GitHub App on this repository before that schedule does anything.
+Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the Dev Container feature `docker-in-docker`, `tool_versions`, and `npx_versions`. The `# renovate:` comment above each pin names the release. Do not delete those comments. Renovate turns on GitHub auto-merge. The pull request merges after the required checks pass. Allow auto-merge in the repository settings, and mark the `workstation` and `lint` jobs as required checks. Install the Renovate GitHub App on this repository before that schedule does anything.
 
 ## Changing the toolchain
 
@@ -251,6 +251,7 @@ Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions,
 | Claude marketplace or plugin | `roles/base/vars/main.yml` (`ai.marketplaces`, `ai.plugins`) |
 | Manual-install skill | `roles/base/vars/main.yml` (`ai.manual_skills`) |
 | Krew plugin | `roles/base/vars/main.yml` (`krew_plugins`) |
+| npx tool | `roles/base/vars/main.yml` (`npx_versions`) |
 | Image tag | `VARIANT` in `.devcontainer/.env` |
 | Git identity | `.devcontainer/.env` and the `git_config` tasks in `roles/base/tasks/main.yml` |
 | Container environment variable | `containerEnv` in `devcontainer.json` and `roles/base/templates/bash_profile.j2` |

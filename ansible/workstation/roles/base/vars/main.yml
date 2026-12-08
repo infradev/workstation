@@ -28,6 +28,11 @@ krew_plugins:
   - ns
   - resource-capacity
 
+# npx tools, each pinned by its version. Finalize runs them on Linux and macOS.
+npx_versions:
+  # renovate: datasource=npm depName=apex-skills
+  apex_skills: "1.3.0"
+
 files:
   - path: .bash_aliases
     template: bash_aliases.j2

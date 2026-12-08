@@ -30,6 +30,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/(^|/)ansible/workstation/roles/base/vars/main\\.yml$/",
         "/(^|/)ansible/workstation/roles/debian/vars/main\\.yml$/"
       ],
       "matchStrings": [

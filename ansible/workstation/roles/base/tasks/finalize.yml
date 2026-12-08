@@ -235,7 +235,7 @@
       . "${NVM_DIR}/nvm.sh"
     fi
     command -v npx >/dev/null
-    npx --yes apex-skills
+    npx --yes "apex-skills@{{ npx_versions.apex_skills }}"
   args:
     executable: /bin/bash
     chdir: "{{ local_home }}/.claude/skills"

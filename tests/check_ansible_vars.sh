@@ -84,9 +84,22 @@ list_has "claude-code={{ tool_versions.claude_code }}" "${packages[@]}" || fail 
 grep -q 'selection: hold' "${ANSIBLE}/roles/debian/tasks/main.yml" || fail "the debian role does not hold claude-code"
 
 # An npm tool is pinned by version, and the install goes through the node of the playbook.
-if grep -nE '(npx|npm (install|i) ).*(@latest|[[:space:]]-g[[:space:]][^@[:space:]]+([[:space:]]|$))' "${DEBIAN_VARS}" "${BASE_VARS}" >/dev/null 2>&1; then
+if grep -nE '(npm (install|i) ).*(@latest|[[:space:]]-g[[:space:]][^@[:space:]]+([[:space:]]|$))' "${DEBIAN_VARS}" "${BASE_VARS}" >/dev/null 2>&1; then
   fail "an npm tool is not pinned by version"
 fi
+# An npx call names its package with a version: <package>@<digit> or <package>@{{ variable }}.
+npx_call='(^|[^-[:alnum:]_])npx([[:space:]]+-[^[:space:]]+)*[[:space:]]+["'\'']?([@[:alnum:]][^[:space:]"'\'']*)'
+while IFS= read -r hit; do
+  # A comment can name npx in prose.
+  code="${hit#*:*:}"
+  code="${code%%#*}"
+  [[ "${code}" =~ ${npx_call} ]] || continue
+  package="${BASH_REMATCH[3]}"
+  [[ "${package}" =~ [^@]@([0-9]|\{\{) ]] || fail "npx runs ${package} with no version in ${hit%%:*}"
+done < <(grep -rnE --exclude-dir=.creds "${npx_call}" "${ROOT}/ansible" "${DEVCONTAINER}")
+npx_keys=()
+read_lines npx_keys < <(yaml "${BASE_VARS}" '.npx_versions | keys | .[]')
+assert_sorted "npx_versions keys" "${npx_keys[@]}"
 
 # Linux Mint is based on Ubuntu, so it uses the vars files of its Ubuntu release and has none of its own.
 for mint_file in "${debian_dir}"/*-22.yml; do
