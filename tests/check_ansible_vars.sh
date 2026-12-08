@@ -94,7 +94,7 @@ assert_sorted "npx_versions keys" "${npx_keys[@]}"
 while IFS=$'\t' read -r key version; do
   [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "npx_versions.${key} is not an exact version: ${version}"
 done < <(yaml "${BASE_VARS}" '.npx_versions | to_entries | .[] | [.key, .value] | @tsv')
-npx_call='(^|[^-[:alnum:]_])npx([[:space:]]+-[^[:space:]]+)*[[:space:]]+["'\'']?([@[:alnum:]][^[:space:]"'\'']*)([[:space:]]*npx_versions\.([[:alnum:]_]+))?'
+npx_call='(^|[^-[:alnum:]_])npx([[:space:]]+-[^[:space:]]+)*[[:space:]]+["'\'']?([$@[:alnum:]][^[:space:]"'\'']*)([[:space:]]*npx_versions\.([[:alnum:]_]+))?'
 while IFS= read -r hit; do
   # A comment can name npx in prose.
   code="${hit#*:*:}"
