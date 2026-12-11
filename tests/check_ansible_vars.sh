@@ -79,6 +79,8 @@ done
 for key in claude_code gitleaks node osv_scanner playwright_cli pnpm; do
   list_has "${key}" "${versions[@]}" || fail "tool_versions has no ${key}"
 done
+# The macOS pin of playwright-cli is the pin of the debian role.
+[[ "$(yaml "${MACOS_VARS}" '.macos_tool_versions.playwright_cli')" == "$(yaml "${DEBIAN_VARS}" '.tool_versions.playwright_cli')" ]] || fail "the macOS pin of playwright-cli differs from tool_versions.playwright_cli"
 # Claude Code is the one version that the factory tests, and apt holds it there.
 list_has "claude-code={{ tool_versions.claude_code }}" "${packages[@]}" || fail "claude-code is not pinned to tool_versions.claude_code"
 grep -q 'selection: hold' "${ANSIBLE}/roles/debian/tasks/main.yml" || fail "the debian role does not hold claude-code"
