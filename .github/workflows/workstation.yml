@@ -42,6 +42,8 @@ jobs:
         if: env.ACT != 'true'
       - name: Check devcontainer settings
         run: bash tests/check_settings.sh
+      - name: Check the direnv library and the prompt
+        run: bash tests/check_direnvrc.sh
 
   devcontainer:
     runs-on: ubuntu-26.04-arm

@@ -36,6 +36,20 @@ layout_uv() {
     fi
 
     VIRTUAL_ENV="${PWD}/.venv"
+    # The bin folder of the venv goes first on PATH. A venv that a repository tracks, that is a link, or that
+    # another user owns came from somebody else, and its programs would run in place of the system ones.
+    if [ -L "$VIRTUAL_ENV" ]; then
+        log_error "$VIRTUAL_ENV is a link; not adding it to PATH"
+        return 1
+    fi
+    if [ -e "$VIRTUAL_ENV" ] && [ ! -O "$VIRTUAL_ENV" ]; then
+        log_error "$VIRTUAL_ENV is not owned by you; not adding it to PATH"
+        return 1
+    fi
+    if [ -n "$(command -p git -C "$PWD" ls-files -- .venv 2>/dev/null)" ]; then
+        log_error "git tracks files of $VIRTUAL_ENV; not adding it to PATH"
+        return 1
+    fi
     if [ ! -d "$VIRTUAL_ENV" ]; then
         log_status "no venv found; creating $VIRTUAL_ENV"
         uv venv ${UV_PYTHON:+--python "$UV_PYTHON"} "$VIRTUAL_ENV" >&2
