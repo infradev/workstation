@@ -49,3 +49,17 @@
   command: "cursor --install-extension {{ item }} --force"
   loop: "{{ vscode.extensions.common + client_extensions }}"
   ignore_errors: yes
+
+- name: Install playwright-cli at its pinned version
+  community.general.npm:
+    name: "@playwright/cli"
+    version: "{{ macos_tool_versions.playwright_cli }}"
+    global: true
+  environment:
+    PATH: "{{ '/opt/homebrew' if ansible_facts['architecture'] == 'arm64' else '/usr/local' }}/bin:{{ ansible_facts['env']['PATH'] }}"
+
+# A client run uses this Chromium. Chrome and the Chromium of the system do not start in the sandbox of a run.
+- name: Install the browser of playwright-cli
+  ansible.builtin.command:
+    cmd: "{{ '/opt/homebrew' if ansible_facts['architecture'] == 'arm64' else '/usr/local' }}/bin/playwright-cli install-browser chromium"
+    creates: "{{ ansible_facts['env']['HOME'] }}/Library/Caches/ms-playwright/chromium-*"

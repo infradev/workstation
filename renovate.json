@@ -39,7 +39,8 @@
       "customType": "regex",
       "managerFilePatterns": [
         "/(^|/)ansible/workstation/roles/base/vars/main\\.yml$/",
-        "/(^|/)ansible/workstation/roles/debian/vars/main\\.yml$/"
+        "/(^|/)ansible/workstation/roles/debian/vars/main\\.yml$/",
+        "/(^|/)ansible/workstation/roles/macos/vars/main\\.yml$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: registryUrl=(?<registryUrl>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s+\\w+: \"(?<currentValue>[^\"]+)\""
