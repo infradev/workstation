@@ -2,7 +2,7 @@
 # and check the tools and settings that result. Independent jobs start together.
 #
 # Local run (reads .actrc). Jobs without needs start together:
-#   gh act -s GITHUB_TOKEN="$(gh auth token)"
+#   gh act -s GITHUB_TOKEN="$ACT_GITHUB_TOKEN"   (a token with no permission, see README.md)
 name: workstation
 
 on:
