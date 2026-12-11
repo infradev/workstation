@@ -17,11 +17,20 @@ trap 'rm -rf "${work}"' EXIT
 run_layout() {
   (
     cd "$1" || exit 99
+    # The stubs are called by layout_uv, which the eval below defines.
+    # shellcheck disable=SC2329
     has() { command -v "$1" >/dev/null 2>&1; }
+    # shellcheck disable=SC2329
     log_error() { echo "error: $*" >&2; }
+    # shellcheck disable=SC2329
     log_status() { :; }
+    # shellcheck disable=SC2329
     PATH_add() { PATH="$1:${PATH}"; }
-    uv() { mkdir -p "${@: -1}/bin"; }
+    # shellcheck disable=SC2329
+    uv() {
+      local dir="${!#}"
+      mkdir -p "${dir}/bin"
+    }
     eval "${body}"
     layout_uv
     status=$?
