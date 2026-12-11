@@ -1,0 +1,9 @@
+# Opt-in for a project that needs Docker or kind inside the Dev Container.
+# Docker-in-Docker needs a privileged container, which gives the code in the
+# container a path to the kernel of the Docker host. Use this file only for a
+# project whose code and dependencies you trust with that access.
+# See "Docker and kind inside the container" in README.md for the two lines
+# that a project adds to its devcontainer.json.
+services:
+  workstation:
+    privileged: true

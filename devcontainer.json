@@ -207,14 +207,10 @@
     }
   },
 
-  // Docker-in-Docker is the one feature Ansible cannot replace: it starts
-  // dockerd inside this container. kubectl, Helm, helmfile, kind, sops, git,
+  // No feature is installed here. kubectl, Helm, helmfile, kind, sops, git,
   // gh, Node, Claude Code, and the apt clients are installed by the playbook.
-  "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:4": {
-      "moby": false
-    }
-  },
+  // Docker inside the container is an opt-in that makes it privileged
+  // (compose.dind.yaml and the Docker-in-Docker feature, see README.md).
 
   // Environment variables
   "containerEnv": {
