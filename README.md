@@ -61,7 +61,7 @@ make bootstrap-user HOST=1.2.3.4
 4. `postCreateCommand` (`post-create`) runs the playbook with `--skip-tags host` when `ansible/workstation/ansible.yml` is in the workspace.
 5. `postStartCommand` (`post-start`) prints installed versions and the sign-in steps still pending.
 
-The `host` tag is the full apt upgrade plus `host_packages` (OpenSSH, certbot, Docker CE). Docker inside the container comes from the Docker-in-Docker feature (`ghcr.io/devcontainers/features/docker-in-docker`), which is the one piece the playbook does not install.
+The `host` tag is the full apt upgrade plus `host_packages` (OpenSSH, certbot, Docker CE). The container is not privileged and has no Docker daemon. A project that needs Docker or kind inside it opts in (see "Docker and kind inside the container").
 
 The image carries Ansible so that create step can run. Package and binary pins are applied by the Debian role, from `tool_versions` in `ansible/workstation/roles/debian/vars/main.yml`. A workspace without `ansible/workstation` skips the playbook and stays on the base image plus Ansible.
 
@@ -69,7 +69,7 @@ The container user is `alex`, renamed from the base image user `vscode` with the
 
 ## Container limits
 
-Compose limits the `workstation` service to 2 CPUs and 8 GB of memory. Docker-in-Docker and a kind cluster share that limit.
+Compose limits the `workstation` service to 2 CPUs and 8 GB of memory. If a project opts in to Docker inside the container, Docker-in-Docker and a kind cluster share that limit.
 
 ## Layout
 
@@ -181,7 +181,18 @@ Do not run `git add -f` on `.creds`. That command tracks the login files. A late
 
 Compose starts `workstation` only. `.devcontainer/compose.yaml` has commented examples for Postgres 17, MySQL 8.4, Floci on port 4566 (AWS endpoint `http://floci:4566`), and floci-gcp on port 4588. Uncomment the services that project needs and rebuild the container.
 
-kind runs as a CLI in the dev container. `kind create cluster` uses the Docker daemon from Docker-in-Docker.
+kind runs as a CLI in the dev container, and `kind create cluster` needs a Docker daemon, which the default container does not have.
+
+### Docker and kind inside the container
+
+Docker-in-Docker needs a privileged container, and a privileged container gives the code in it a path to the kernel of the Docker host. So the default Dev Container is not privileged, and the Docker-in-Docker feature marks a container privileged by itself, so it is not a default feature either. A project whose code and dependencies you trust with that access opts in with two changes in its own `devcontainer.json`:
+
+```jsonc
+"dockerComposeFile": ["compose.yaml", "compose.dind.yaml"],
+"features": { "ghcr.io/devcontainers/features/docker-in-docker:4": { "moby": false } },
+```
+
+Without that opt-in, run Docker commands and `kind create cluster` on the host.
 
 ## Claude Code plugins
 
@@ -240,7 +251,7 @@ The workflow runs the code of the branch in a container, and the provision job p
 
 ## Version updates
 
-Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the Dev Container feature `docker-in-docker`, `tool_versions`, and `npx_versions`. The `# renovate:` comment above each pin names the release. Do not delete those comments. Renovate turns on GitHub auto-merge. The pull request merges after the required checks pass. Allow auto-merge in the repository settings, and mark the `workstation` and `lint` jobs as required checks. Install the Renovate GitHub App on this repository before that schedule does anything.
+Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the Dev Container features that a `devcontainer.json` lists (none by default), `tool_versions`, and `npx_versions`. The `# renovate:` comment above each pin names the release. Do not delete those comments. Renovate turns on GitHub auto-merge. The pull request merges after the required checks pass. Allow auto-merge in the repository settings, and mark the `workstation` and `lint` jobs as required checks. Install the Renovate GitHub App on this repository before that schedule does anything.
 
 ## Changing the toolchain
 

@@ -57,4 +57,13 @@ if [[ -n "${claude_path}" ]] && grep -q '"CLAUDE_CONFIG_DIR"' "${devcontainer_js
   [[ "${actual}" == "${expected}" ]] || fail "CLAUDE_CONFIG_DIR=${actual}"
 fi
 
+# The default Dev Container is not privileged: the project code in it must not have a path to the Docker host.
+# The Docker-in-Docker feature marks a container privileged by itself, so it is not a default feature either.
+# A project that needs Docker or kind inside opts in with compose.dind.yaml (see README.md).
+compose="${DEVCONTAINER}/compose.yaml"
+grep -qE '^[[:space:]]*privileged:[[:space:]]*true' "${compose}" && fail "compose.yaml makes the Dev Container privileged"
+grep -q 'docker-in-docker' "${devcontainer_json}" && fail "devcontainer.json installs the Docker-in-Docker feature, which makes the container privileged"
+[[ -f "${DEVCONTAINER}/compose.dind.yaml" ]] || fail "compose.dind.yaml, the opt-in for Docker inside the container, is missing"
+grep -qE '^[[:space:]]*privileged:[[:space:]]*true' "${DEVCONTAINER}/compose.dind.yaml" || fail "compose.dind.yaml does not make the container privileged"
+
 finish "devcontainer settings ok"

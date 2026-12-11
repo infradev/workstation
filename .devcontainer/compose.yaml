@@ -20,9 +20,10 @@ services:
         VARIANT: ${VARIANT}
         GIT_USER_NAME: ${GIT_USER_NAME}
         GIT_USER_EMAIL: ${GIT_USER_EMAIL}
-    # Docker-in-Docker needs a privileged container. The name and hostname
-    # follow the project directory so the shell prompt matches the project.
-    privileged: true
+    # The container is not privileged, so project code in it has no path to the
+    # Docker host. A project that needs Docker or kind inside opts in with
+    # compose.dind.yaml (see README.md). The name and hostname follow the
+    # project directory so the shell prompt matches the project.
     init: true
     command: sleep infinity
     # # Cap the whole container, including Docker-in-Docker and kind.
