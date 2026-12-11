@@ -2,36 +2,36 @@
 # Included once per remote_executables entry whose URL ends in tar.gz or tgz.
 # item.binaries is optional: [{src, dest}]. The default installs a top-level
 # member named item.archive_src, or item.name, as ~/.local/bin/item.name.
+# The archive is unpacked in a private directory (mode 0700, a random name), so
+# that another user of the machine cannot put a file there before the install.
 
-- name: Reset archive temp directory
-  ansible.builtin.file:
-    path: "/tmp/ansible-bin-{{ item.name }}"
-    state: absent
+- name: Unpack the tarball and install its binaries
+  block:
+    - name: Create a private archive temp directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: "ansible-bin-{{ item.name }}-"
+      register: archive_dir
 
-- name: Create archive temp directory
-  ansible.builtin.file:
-    path: "/tmp/ansible-bin-{{ item.name }}"
-    state: directory
-    mode: "0755"
+    - name: Unpack tarball
+      ansible.builtin.unarchive:
+        src: "{{ item.url }}"
+        dest: "{{ archive_dir.path }}"
+        remote_src: true
 
-- name: Unpack tarball
-  ansible.builtin.unarchive:
-    src: "{{ item.url }}"
-    dest: "/tmp/ansible-bin-{{ item.name }}"
-    remote_src: true
-
-- name: Install binaries from tarball
-  ansible.builtin.copy:
-    src: "/tmp/ansible-bin-{{ item.name }}/{{ entry.src }}"
-    dest: "{{ bin_path }}/{{ entry.dest }}"
-    remote_src: true
-    mode: "0755"
-    owner: "{{ user_name }}"
-  loop: "{{ item.binaries | default([{'src': item.archive_src | default(item.name), 'dest': item.name}]) }}"
-  loop_control:
-    loop_var: entry
-
-- name: Remove archive temp directory
-  ansible.builtin.file:
-    path: "/tmp/ansible-bin-{{ item.name }}"
-    state: absent
+    - name: Install binaries from tarball
+      ansible.builtin.copy:
+        src: "{{ archive_dir.path }}/{{ entry.src }}"
+        dest: "{{ bin_path }}/{{ entry.dest }}"
+        remote_src: true
+        mode: "0755"
+        owner: "{{ user_name }}"
+      loop: "{{ item.binaries | default([{'src': item.archive_src | default(item.name), 'dest': item.name}]) }}"
+      loop_control:
+        loop_var: entry
+  always:
+    - name: Remove archive temp directory
+      ansible.builtin.file:
+        path: "{{ archive_dir.path }}"
+        state: absent
+      when: archive_dir.path is defined

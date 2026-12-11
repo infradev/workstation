@@ -85,6 +85,14 @@ done
 list_has "claude-code={{ tool_versions.claude_code }}" "${packages[@]}" || fail "claude-code is not pinned to tool_versions.claude_code"
 grep -q 'selection: hold' "${ANSIBLE}/roles/debian/tasks/main.yml" || fail "the debian role does not hold claude-code"
 
+# An archive is unpacked in a private directory that ansible.builtin.tempfile makes, never in a fixed name of the shared /tmp.
+TAREXE="${ANSIBLE}/roles/debian/tasks/tarexe.yml"
+if grep -nE '"?/tmp/' "${TAREXE}" >/dev/null 2>&1; then
+  fail "tarexe.yml uses a fixed path in /tmp"
+fi
+grep -q 'ansible.builtin.tempfile' "${TAREXE}" || fail "tarexe.yml does not unpack in a directory of ansible.builtin.tempfile"
+grep -q 'always:' "${TAREXE}" || fail "tarexe.yml does not remove its temp directory when a task fails"
+
 # An npm tool is pinned by version, and the install goes through the node of the playbook.
 if grep -nE '(npm (install|i) ).*(@latest|[[:space:]]-g[[:space:]][^@[:space:]]+([[:space:]]|$))' "${DEBIAN_VARS}" "${BASE_VARS}" >/dev/null 2>&1; then
   fail "an npm tool is not pinned by version"
