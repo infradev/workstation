@@ -36,6 +36,10 @@ services:
     hostname: ${COMPOSE_PROJECT_NAME}
     volumes:
       - ..:/workspaces/project:cached
+      # The definition of the container is read-only inside it. The editor runs
+      # the lifecycle commands of devcontainer.json on the host, so code in the
+      # container must not be able to change that file. Edit it on the host.
+      - ./:/workspaces/project/.devcontainer:ro
       - ./.creds/aws:/home/alex/.aws:cached
       - ./.creds/azure:/home/alex/.azure:cached
       - ./.creds/claude:/home/alex/.claude:cached

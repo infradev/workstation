@@ -66,4 +66,8 @@ grep -q 'docker-in-docker' "${devcontainer_json}" && fail "devcontainer.json ins
 [[ -f "${DEVCONTAINER}/compose.dind.yaml" ]] || fail "compose.dind.yaml, the opt-in for Docker inside the container, is missing"
 grep -qE '^[[:space:]]*privileged:[[:space:]]*true' "${DEVCONTAINER}/compose.dind.yaml" || fail "compose.dind.yaml does not make the container privileged"
 
+# The folder that holds the definition of the container is read-only inside it. The editor runs the lifecycle commands of
+# devcontainer.json on the host, so code in the container must not be able to change that file.
+grep -qE '^[[:space:]]*-[[:space:]]*\./:/workspaces/project/\.devcontainer:ro' "${compose}" || fail "compose.yaml does not mount .devcontainer read-only inside the container"
+
 finish "devcontainer settings ok"
