@@ -67,6 +67,10 @@ The image carries Ansible so that create step can run. Package and binary pins a
 
 The container user is `alex`, renamed from the base image user `vscode` with the same uid, gid, and group memberships. The workspace and the Claude config directory are bind-mounted, so git trusts repositories under `/workspaces/*` and `/home/alex/.claude/*`. The playbook adds `$HOME/.claude/*` before it installs Claude plugins.
 
+## The definition is read-only in the container
+
+`.devcontainer` is mounted read-only at `/workspaces/project/.devcontainer`, because the editor runs the lifecycle commands of `devcontainer.json` (such as `initializeCommand`) on the host. Code that runs in the container therefore cannot change them. Edit the files of `.devcontainer` on the host, then rebuild the container.
+
 ## Container limits
 
 Compose limits the `workstation` service to 2 CPUs and 8 GB of memory. If a project opts in to Docker inside the container, Docker-in-Docker and a kind cluster share that limit.
