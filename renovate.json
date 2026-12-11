@@ -24,12 +24,21 @@
         "github-runner"
       ],
       "enabled": false
+    },
+    {
+      "description": "An npm pin runs on every workstation through npx, so a person reviews each bump.",
+      "matchDatasources": [
+        "npm"
+      ],
+      "automerge": false,
+      "platformAutomerge": false
     }
   ],
   "customManagers": [
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/(^|/)ansible/workstation/roles/base/vars/main\\.yml$/",
         "/(^|/)ansible/workstation/roles/debian/vars/main\\.yml$/"
       ],
       "matchStrings": [
