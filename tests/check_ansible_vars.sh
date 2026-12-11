@@ -93,6 +93,11 @@ fi
 grep -q 'ansible.builtin.tempfile' "${TAREXE}" || fail "tarexe.yml does not unpack in a directory of ansible.builtin.tempfile"
 grep -q 'always:' "${TAREXE}" || fail "tarexe.yml does not remove its temp directory when a task fails"
 
+# A local act run never passes the token of the operator: the workflow runs the code of the branch in a container.
+if grep -nE 'gh auth token' "${ROOT:-$(dirname "${ANSIBLE}")}/README.md" "${ROOT:-$(dirname "${ANSIBLE}")}/.github/workflows/workstation.yml" >/dev/null 2>&1; then
+  fail "README.md or workstation.yml documents an act run with the token of gh auth token"
+fi
+
 # An npm tool is pinned by version, and the install goes through the node of the playbook.
 if grep -nE '(npm (install|i) ).*(@latest|[[:space:]]-g[[:space:]][^@[:space:]]+([[:space:]]|$))' "${DEBIAN_VARS}" "${BASE_VARS}" >/dev/null 2>&1; then
   fail "an npm tool is not pinned by version"

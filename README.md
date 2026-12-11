@@ -231,8 +231,10 @@ pre-commit run --files path/to/file
 Run the same workflow locally with [act](https://github.com/nektos/act). `.actrc` selects the runner image:
 
 ```sh
-gh act -s GITHUB_TOKEN="$(gh auth token)"
+gh act -s GITHUB_TOKEN="$ACT_GITHUB_TOKEN"
 ```
+
+The workflow runs the code of the branch in a container, and the provision job passes the secret on as `GH_TOKEN`. So `ACT_GITHUB_TOKEN` is a fine-grained personal access token with no repository permission (public read access is enough for `gh extension install`), never the token of your own `gh` login, and never a token with write scopes. Run act only on your own branch. Do not run the branch of another author, or a Renovate branch, with any token.
 
 `tests/lib.sh` downloads `yq` at the pinned version when it is missing. On GitHub the jobs check out the repo. Under act the workspace is already mounted, and those jobs skip `actions/checkout` (`env.ACT != 'true'`).
 
