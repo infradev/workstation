@@ -27,8 +27,12 @@ eval $(${LOCAL_BIN}/bin/brew shellenv)
 [[ -r "${LOCAL_BIN}/etc/profile.d/bash_completion.sh" ]] && . "${LOCAL_BIN}/etc/profile.d/bash_completion.sh"
 
 # ssh
-eval $(ssh-agent -s)
-grep -slR "PRIVATE" ~/.ssh | xargs ssh-add
+# ssh-agent: begin
+# One agent for the session, and the keys of ~/.ssh in it for a limited time (SSH_KEY_LIFETIME, 8h by default). A shell that
+# already has an agent reuses it. ssh-add -l exits 2 when there is no agent and 1 when it holds no key.
+ssh-add -l >/dev/null 2>&1; [ $? -eq 2 ] && eval "$(ssh-agent -s -t "${SSH_KEY_LIFETIME:-8h}")" >/dev/null
+ssh-add -l >/dev/null 2>&1 || grep -slR "PRIVATE" ~/.ssh | xargs ssh-add -t "${SSH_KEY_LIFETIME:-8h}"
+# ssh-agent: end
 
 # aws cli
 complete -C 'aws_completer' aws
