@@ -11,6 +11,7 @@
   "schedule": [
     "on saturday"
   ],
+  "minimumReleaseAge": "3 days",
   "automerge": true,
   "platformAutomerge": true,
   "prConcurrentLimit": 5,
@@ -29,6 +30,15 @@
       "description": "An npm pin runs on every workstation through npx, so a person reviews each bump.",
       "matchDatasources": [
         "npm"
+      ],
+      "automerge": false,
+      "platformAutomerge": false
+    },
+    {
+      "description": "Only a patch update merges on its own. A minor or major update waits for a person.",
+      "matchUpdateTypes": [
+        "minor",
+        "major"
       ],
       "automerge": false,
       "platformAutomerge": false
