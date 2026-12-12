@@ -98,6 +98,11 @@ if grep -nE 'gh auth token' "${ROOT:-$(dirname "${ANSIBLE}")}/README.md" "${ROOT
   fail "README.md or workstation.yml documents an act run with the token of gh auth token"
 fi
 
+# Renovate waits 3 days after a release, and only a patch update merges on its own.
+renovate="${ROOT}/renovate.json"
+[[ "$(yaml "${renovate}" '.minimumReleaseAge')" == "3 days" ]] || fail "renovate.json has no minimumReleaseAge of 3 days"
+[[ "$(yaml "${renovate}" '[.packageRules[] | select(.matchUpdateTypes != null) | select((.matchUpdateTypes | contains(["minor","major"])) and .automerge == false and .platformAutomerge == false)] | length')" -ge 1 ]] || fail "renovate.json does not keep minor and major updates out of auto-merge"
+
 # An npm tool is pinned by version, and the install goes through the node of the playbook.
 if grep -nE '(npm (install|i) ).*(@latest|[[:space:]]-g[[:space:]][^@[:space:]]+([[:space:]]|$))' "${DEBIAN_VARS}" "${BASE_VARS}" >/dev/null 2>&1; then
   fail "an npm tool is not pinned by version"
