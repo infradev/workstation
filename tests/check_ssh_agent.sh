@@ -16,6 +16,8 @@ ssh-keygen -q -t ed25519 -N "" -f "${work}/.ssh/id_test" >/dev/null
 
 run_profile() {
   # $1: the lifetime. Prints the number of identities at once, the socket, and the number of identities after 2 seconds.
+  # The single quotes are intended: the inner shell expands the variables.
+  # shellcheck disable=SC2016
   env -i HOME="${work}" PATH="${PATH}" SSH_KEY_LIFETIME="$1" bash -c '
     eval "$1"
     now=$(ssh-add -l 2>/dev/null | grep -c "^[0-9]")
@@ -32,6 +34,8 @@ read -r now socket later < <(run_profile 1)
 [[ "${later}" == "0" ]] || fail "the key is still in the agent after its lifetime (identities: ${later})"
 
 # A shell that already has an agent reuses it and starts none.
+# The single quotes are intended: the inner shell expands the variables.
+# shellcheck disable=SC2016
 reuse="$(env -i HOME="${work}" PATH="${PATH}" SSH_KEY_LIFETIME=60 bash -c '
   eval "$(ssh-agent -s)" >/dev/null
   first="${SSH_AUTH_SOCK}"
