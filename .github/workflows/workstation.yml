@@ -44,6 +44,8 @@ jobs:
         run: bash tests/check_settings.sh
       - name: Check the direnv library and the prompt
         run: bash tests/check_direnvrc.sh
+      - name: Check the ssh agent of the login profile
+        run: bash tests/check_ssh_agent.sh
 
   devcontainer:
     runs-on: ubuntu-26.04-arm
