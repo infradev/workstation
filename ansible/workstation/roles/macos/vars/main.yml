@@ -6,6 +6,7 @@ homebrew:
   - bash
   - bash-completion@2
   - certbot
+  - checkov
   - corepack
   - coreutils
   - crane
@@ -41,6 +42,8 @@ homebrew:
   - stern
   - telnet
   - tenv
+  - tflint
+  - trivy
   - tmux
   - tree
   - uv
