@@ -70,6 +70,7 @@ host_packages:
 deb_arch: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 gnu_arch: "{{ 'x86_64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 gitleaks_arch: "{{ 'x64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
+shellcheck_arch: "{{ 'x86_64' if ansible_facts['architecture'] == 'x86_64' else 'aarch64' }}"
 node_arch: "{{ 'x64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 trivy_arch: "{{ '64bit' if ansible_facts['architecture'] == 'x86_64' else 'ARM64' }}"
 rtk_target: "{{ 'x86_64-unknown-linux-musl' if ansible_facts['architecture'] == 'x86_64' else 'aarch64-unknown-linux-gnu' }}"
@@ -111,6 +112,11 @@ remote_executables:
     url: "https://github.com/google/osv-scanner/releases/download/v{{ tool_versions.osv_scanner }}/osv-scanner_linux_{{ deb_arch }}"
   - name: rtk
     url: "https://github.com/rtk-ai/rtk/releases/download/v{{ tool_versions.rtk }}/rtk-{{ rtk_target }}.tar.gz"
+  - name: shellcheck
+    url: "https://github.com/koalaman/shellcheck/releases/download/v{{ tool_versions.shellcheck }}/shellcheck-v{{ tool_versions.shellcheck }}.linux.{{ shellcheck_arch }}.tar.gz"
+    archive_src: "shellcheck-v{{ tool_versions.shellcheck }}/shellcheck"
+  - name: shfmt
+    url: "https://github.com/mvdan/sh/releases/download/v{{ tool_versions.shfmt }}/shfmt_v{{ tool_versions.shfmt }}_linux_{{ deb_arch }}"
   - name: sops
     url: "https://github.com/getsops/sops/releases/download/v{{ tool_versions.sops }}/sops-v{{ tool_versions.sops }}.linux.{{ deb_arch }}"
   - name: stern
@@ -160,8 +166,8 @@ tenv_root: "{{ local_home }}/.local/share/tenv"
 # devcontainer; this forwards it into tenv commands when it is set.
 command_env: "{{ {'HOME': local_home, 'TENV_ROOT': tenv_root, 'TENV_AUTO_INSTALL': 'true'} | combine({'TENV_GITHUB_TOKEN': lookup('env', 'TENV_GITHUB_TOKEN')} if lookup('env', 'TENV_GITHUB_TOKEN') else {}) }}"
 
-# Node.js 20 or later has to come first on PATH, because `playwright-cli` refuses an older one and the apt
-# version of Ubuntu 24.04 is 18. It is unpacked in ~/.local/opt and linked into ~/.local/bin (node_links).
+# Node.js 24.12 or later has to come first on PATH: the scripts of the software factory are TypeScript that Node.js runs itself,
+# `playwright-cli` refuses an older one, and the apt version of Ubuntu 24.04 is 18. The pin is the one of `.node-version` of the factory. It is unpacked in ~/.local/opt and linked into ~/.local/bin (node_links).
 archives:
   - url: "https://nodejs.org/dist/v{{ tool_versions.node }}/node-v{{ tool_versions.node }}-linux-{{ node_arch }}.tar.xz"
     dest: "{{ local_home }}/.local/opt"
@@ -230,7 +236,7 @@ tool_versions:
   # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
   mise: "2026.11.3"
   # renovate: datasource=node-version depName=node
-  node: "24.23.0"
+  node: "26.15.0"
   # renovate: datasource=github-releases depName=nvm-sh/nvm extractVersion=^v(?<version>.+)$
   nvm: "0.41.0"
   # renovate: datasource=github-releases depName=google/osv-scanner extractVersion=^v(?<version>.+)$
@@ -241,6 +247,10 @@ tool_versions:
   pnpm: "10.30.3"
   # renovate: datasource=github-releases depName=rtk-ai/rtk extractVersion=^v(?<version>.+)$
   rtk: "1.1.0"
+  # renovate: datasource=github-releases depName=koalaman/shellcheck extractVersion=^v(?<version>.+)$
+  shellcheck: "0.12.0"
+  # renovate: datasource=github-releases depName=mvdan/sh extractVersion=^v(?<version>.+)$
+  shfmt: "3.15.0"
   # renovate: datasource=github-releases depName=getsops/sops extractVersion=^v(?<version>.+)$
   sops: "3.13.3"
   # renovate: datasource=github-releases depName=stern/stern extractVersion=^v(?<version>.+)$

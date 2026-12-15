@@ -68,7 +68,7 @@ for arch_file in "${debian_dir}"/*-*.yml; do
 done
 
 # The tools of the software-factory repository (plugins/software-factory/tools/core.yaml and its bars).
-for name in gitleaks osv-scanner; do
+for name in gitleaks osv-scanner shellcheck shfmt; do
   list_has "${name}" "${executables[@]}" || fail "${name} is not in remote_executables"
   list_has "${name}" "${homebrew[@]}" || fail "${name} is not in the homebrew list"
 done
