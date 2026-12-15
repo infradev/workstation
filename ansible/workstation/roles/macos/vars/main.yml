@@ -38,14 +38,16 @@ homebrew:
   - pv
   - python3
   - rtk
+  - shellcheck
+  - shfmt
   - sops
   - stern
   - telnet
   - tenv
   - tflint
-  - trivy
   - tmux
   - tree
+  - trivy
   - uv
   - vim
   - watch
