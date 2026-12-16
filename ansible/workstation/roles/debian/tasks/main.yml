@@ -90,11 +90,14 @@
     update_cache: yes
   become: true
 
+# A package with an exact version is a pin, and the pin wins: a host that is ahead of it is moved back, because apt refuses a downgrade
+# unless the task allows it.
 - name: Install packages
   apt:
     name: "{{ packages }}"
     state: present
     allow_change_held_packages: true
+    allow_downgrade: true
   become: true
 
 - name: Hold claude-code at its pinned version
