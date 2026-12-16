@@ -136,4 +136,13 @@ done
 grep -q 'ubuntu_major_version' "${ANSIBLE}/ansible.yml" || fail "ansible.yml does not map Linux Mint to its Ubuntu release"
 grep -q 'ubuntu_major_version' "${ANSIBLE}/roles/debian/tasks/main.yml" || fail "the debian role does not use ubuntu_major_version"
 
+# A package of `packages` with an exact version (`name=version`) is a pin. When the host has a newer one, apt stops with "Packages were
+# downgraded" unless the task allows the downgrade, so `make run` would fail on every host that is ahead of its pin.
+pinned=()
+read_lines pinned < <(yaml "${DEBIAN_VARS}" '.packages[] | select(test("="))')
+if [[ "${#pinned[@]}" -gt 0 ]]; then
+  [[ "$(yaml "${ANSIBLE}/roles/debian/tasks/main.yml" '.[] | select(.name == "Install packages") | .apt.allow_downgrade')" == "true" ]] \
+    || fail "the task Install packages has pinned packages (${pinned[*]}) and no allow_downgrade: true"
+fi
+
 finish "ansible vars ok"
