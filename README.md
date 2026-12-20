@@ -60,12 +60,13 @@ ansible/workstation/     playbook, local inventory, Makefile
 .github/workflows/       workstation and lint
 .pre-commit-config.yaml  lint and fix hooks
 renovate.json            Saturday version updates
-tests/                   var, direnv, ssh agent, AWS VPN wrapper, and provision checks
+tests/                   TypeScript tests (`*.test.mts`) and `verify-provision.mts`
+package.json             type check, lint and test scripts (pnpm, Node.js of `.node-version`)
 ```
 
 ## What the playbook installs
 
-Role vars are the lists. The playbook and `tests/verify_provision.sh` read them, so a pin changed only in the README would be wrong. Edit the file in this table.
+Role vars are the lists. The playbook and `tests/verify-provision.mts` read them, so a pin changed only in the README would be wrong. Edit the file in this table.
 
 | Concern | File |
 | --- | --- |
@@ -124,10 +125,12 @@ Skills that ship as a `SKILL.md` directory, with no marketplace manifest, are `a
 
 | Job | What it runs |
 | --- | --- |
-| `ansible` | `ansible-playbook --syntax-check`, `--list-tasks`, `tests/check_ansible_vars.sh`, and `tests/check_aws_vpn_connect.sh` |
-| `settings` | `tests/check_direnvrc.sh` and `tests/check_ssh_agent.sh` |
+| `ansible` | `ansible-playbook --syntax-check` and `--list-tasks` |
+| `settings` | `pnpm run typecheck`, `pnpm run lint` (Biome), and `pnpm test` |
 
-`tests/verify_provision.sh` checks packages, pinned binaries, Krew plugins, and the tenv-managed tools on a provisioned machine. No job of the CI runs it.
+The tests are TypeScript that Node.js runs itself (`.mts`). Install the dependencies with `pnpm install`, then run all tests with `pnpm test`, or one file with `node --test tests/ansible-vars.test.mts`. `ansible-vars.test.mts` checks the lists, the pins and the Renovate rules, `aws-vpn-connect.test.mts` tests the wrapper with a stand-in client, and `direnv-layout.test.mts` and `ssh-agent.test.mts` run the matching parts of the templates.
+
+`pnpm run verify-provision` checks packages, pinned binaries, Krew plugins, and the tenv-managed tools on a provisioned machine. No job of the CI runs it. It needs the Node.js of the playbook on `PATH` (24.12 or later), and `gh extension list` needs a login, so run it with `GH_TOKEN` set.
 
 `.github/workflows/lint.yml` runs on push, pull request, and `workflow_dispatch`. It runs the hooks in `.pre-commit-config.yaml`.
 
@@ -154,11 +157,11 @@ gh act
 
 No job of the workflow uses a secret.
 
-`tests/lib.sh` downloads `yq` at the pinned version when it is missing. On GitHub the jobs check out the repo. Under act the workspace is already mounted, and those jobs skip `actions/checkout` (`env.ACT != 'true'`).
+On GitHub the jobs check out the repo. Under act the workspace is already mounted, and those jobs skip `actions/checkout` (`env.ACT != 'true'`).
 
 ## Version updates
 
-Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, `tool_versions`, and `npx_versions`. The `# renovate:` comment above each pin names the release. Do not delete those comments. Renovate turns on GitHub auto-merge. The pull request merges after the required checks pass. Allow auto-merge in the repository settings, and mark the `workstation` and `lint` jobs as required checks. Install the Renovate GitHub App on this repository before that schedule does anything.
+Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the npm pins of `package.json`, `.node-version`, `tool_versions`, and `npx_versions`. The `# renovate:` comment above each pin names the release. Do not delete those comments. Renovate turns on GitHub auto-merge. The pull request merges after the required checks pass. Allow auto-merge in the repository settings, and mark the `workstation` and `lint` jobs as required checks. Install the Renovate GitHub App on this repository before that schedule does anything.
 
 ## Changing the toolchain
 

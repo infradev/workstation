@@ -1,0 +1,16 @@
+name: Set up the repository
+description: Installs pnpm, the Node.js of .node-version with the pnpm cache, and the locked dependencies. The caller checks the repository out first.
+runs:
+  using: composite
+  steps:
+    # The version of pnpm is read from package.json#packageManager.
+    - uses: pnpm/action-setup@v6
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

@@ -8,6 +8,7 @@
 #   http://127.0.0.1:35001 of the machine that runs the browser, so run `connect` over `ssh -L 35001:127.0.0.1:35001 <host>`.
 #   The client keeps the connection after this script ends. AWS_VPN_TIMEOUT is the number of seconds to wait for the connection (default 180).
 # Exit 0 is connected (or done). Exit 1 is not connected after the time out. Exit 2 is a wrong call, an unknown profile or a missing tool.
+# It runs on a host with no desktop before Node.js is guaranteed. tests/aws-vpn-connect.test.mts tests it.
 set -euo pipefail
 
 die() {
@@ -71,12 +72,12 @@ connect() {
 }
 
 case "$action" in
-  import)
-    [ -f "${3:-}" ] || die "usage: aws-vpn-connect import <profile> <file.ovpn>"
-    aws-vpn-client import-profile --profile-name "$profile" --config-path "$3"
-    ;;
-  connect) connect ;;
-  disconnect) aws-vpn-client disconnect --profile-name "$profile" ;;
-  status) status ;;
-  *) die "unknown action $action" ;;
+import)
+  [ -f "${3:-}" ] || die "usage: aws-vpn-connect import <profile> <file.ovpn>"
+  aws-vpn-client import-profile --profile-name "$profile" --config-path "$3"
+  ;;
+connect) connect ;;
+disconnect) aws-vpn-client disconnect --profile-name "$profile" ;;
+status) status ;;
+*) die "unknown action $action" ;;
 esac

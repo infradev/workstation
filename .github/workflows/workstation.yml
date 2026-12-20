@@ -1,4 +1,4 @@
-# Check the Ansible playbook, the role vars, the AWS VPN wrapper, the direnv library and the ssh agent. Independent jobs start together.
+# Check the Ansible playbook, then the types, the style and the tests of this repository. Independent jobs start together.
 #
 # Local run (reads .actrc): gh act
 name: workstation
@@ -29,10 +29,6 @@ jobs:
       - name: List tasks without running them
         working-directory: ansible/workstation
         run: ansible-playbook -i inventory ansible.yml --list-tasks
-      - name: Check Linux role vars
-        run: bash tests/check_ansible_vars.sh
-      - name: Check the AWS VPN wrapper
-        run: bash tests/check_aws_vpn_connect.sh
 
   settings:
     runs-on: ubuntu-26.04-arm
@@ -40,7 +36,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         if: env.ACT != 'true'
-      - name: Check the direnv library and the prompt
-        run: bash tests/check_direnvrc.sh
-      - name: Check the ssh agent of the login profile
-        run: bash tests/check_ssh_agent.sh
+      - uses: ./.github/actions/setup
+      - name: Check the types
+        run: pnpm run typecheck
+      - name: Check the style
+        run: pnpm run lint
+      - name: Run the tests
+        run: pnpm test

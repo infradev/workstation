@@ -5,6 +5,8 @@
   ],
   "enabledManagers": [
     "github-actions",
+    "nodenv",
+    "npm",
     "custom.regex"
   ],
   "schedule": [
