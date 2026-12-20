@@ -268,6 +268,33 @@ vscode:
       }
     }
 
+# The settings of ~/.claude/settings.json that the playbook sets. includeCoAuthoredBy is false so that no commit carries an agent
+# signature. The permission settings have the effect of claude --dangerously-skip-permissions --model opusplan on every launch.
+claude_user_settings:
+  includeCoAuthoredBy: false
+  model: opusplan
+  permissions:
+    defaultMode: bypassPermissions
+  skipDangerousModePermissionPrompt: true
+  theme: dark
+  hooks:
+    PreToolUse:
+      - matcher: Bash
+        hooks:
+          - type: command
+            command: rtk hook claude
+
+# The status line of Claude Code. The playbook sets it when both status line scripts exist.
+claude_statusline:
+  type: command
+  command: "in=$(cat); printf '%s' \"$in\" | bash \"$HOME/.claude/hooks/caveman-statusline.sh\"; printf ' '; bash \"$HOME/.claude/ponytail-statusline.sh\" </dev/null"
+
+# The settings of ~/.cursor/cli-config.json that the playbook sets: no agent signature on commits and pull requests.
+cursor_cli_settings:
+  attribution:
+    attributeCommitsToAgent: false
+    attributePRsToAgent: false
+
 ai:
   marketplaces:
     - akin-ozer/cc-devops-skills

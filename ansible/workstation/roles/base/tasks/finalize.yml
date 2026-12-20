@@ -64,67 +64,11 @@
   environment:
     PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
 
-- name: Ensure the Claude user settings file exists
-  ansible.builtin.copy:
-    dest: "{{ local_home }}/.claude/settings.json"
-    content: |
-      {
-        "includeCoAuthoredBy": false
-      }
-    force: false
-    mode: "0600"
-
-- name: Fill an empty Claude settings file
-  ansible.builtin.replace:
-    path: "{{ local_home }}/.claude/settings.json"
-    regexp: '(?s)\A\s*\{\s*\}\s*\Z'
-    replace: |
-      {
-        "includeCoAuthoredBy": false
-      }
-
-- name: Turn off the Claude signature flag
-  ansible.builtin.replace:
-    path: "{{ local_home }}/.claude/settings.json"
-    regexp: '("includeCoAuthoredBy"\s*:\s*)true\b'
-    replace: '\1false'
-
-- name: Add includeCoAuthoredBy when Claude settings omit it
-  ansible.builtin.replace:
-    path: "{{ local_home }}/.claude/settings.json"
-    regexp: '(?s)\A\{(?!.*?"includeCoAuthoredBy")\n'
-    replace: |
-      {
-        "includeCoAuthoredBy": false,
-
-# Same effect as claude --dangerously-skip-permissions --model opusplan on every launch.
-- name: Read Claude settings for the permission mode
-  ansible.builtin.slurp:
-    src: "{{ local_home }}/.claude/settings.json"
-  register: claude_permission_settings_file
-
-- name: Build the Claude permission mode settings
-  ansible.builtin.set_fact:
-    claude_permission_settings: "{{ claude_permission_settings_file.content | b64decode | from_json }}"
-    claude_permission_mode:
-      model: opusplan
-      permissions:
-        defaultMode: bypassPermissions
-      skipDangerousModePermissionPrompt: true
-      theme: dark
-      hooks:
-        PreToolUse:
-          - matcher: Bash
-            hooks:
-              - type: command
-                command: rtk hook claude
-
-- name: Write the Claude bypassPermissions mode
-  ansible.builtin.copy:
-    dest: "{{ local_home }}/.claude/settings.json"
-    mode: "0600"
-    content: "{{ (claude_permission_settings | combine(claude_permission_mode, recursive=true)) | to_nice_json(indent=2, sort_keys=False) }}\n"
-  when: (claude_permission_settings | combine(claude_permission_mode, recursive=true)) != claude_permission_settings
+- name: Set the Claude user settings
+  ansible.builtin.include_tasks: json_merge.yml
+  vars:
+    merge_file: "{{ local_home }}/.claude/settings.json"
+    merge_values: "{{ claude_user_settings }}"
 
 - name: Read Git safe directories
   ansible.builtin.command: git config --global --get-all safe.directory
@@ -178,28 +122,13 @@
   loop: "{{ statusline_sources.results }}"
   when: item.stat.exists | default(false)
 
-- name: Read Claude settings
-  ansible.builtin.slurp:
-    src: "{{ local_home }}/.claude/settings.json"
-  register: claude_settings_file
+- name: Set the Claude statusLine
+  ansible.builtin.include_tasks: json_merge.yml
+  vars:
+    merge_file: "{{ local_home }}/.claude/settings.json"
+    merge_values:
+      statusLine: "{{ claude_statusline }}"
   when: statusline_sources.results | selectattr('stat.exists') | list | length == 2
-
-- name: Build the merged Claude settings
-  ansible.builtin.set_fact:
-    claude_settings: "{{ claude_settings_file.content | b64decode | from_json }}"
-    claude_statusline:
-      type: command
-      command: "in=$(cat); printf '%s' \"$in\" | bash \"$HOME/.claude/hooks/caveman-statusline.sh\"; printf ' '; bash \"$HOME/.claude/ponytail-statusline.sh\" </dev/null"
-  when: statusline_sources.results | selectattr('stat.exists') | list | length == 2
-
-- name: Write the Claude statusLine setting
-  ansible.builtin.copy:
-    dest: "{{ local_home }}/.claude/settings.json"
-    mode: "0600"
-    content: "{{ (claude_settings | combine({'statusLine': claude_statusline})) | to_nice_json(indent=2, sort_keys=False) }}\n"
-  when:
-    - statusline_sources.results | selectattr('stat.exists') | list | length == 2
-    - claude_settings.statusLine | default({}) != claude_statusline
 
 - name: Clone manual Claude skills
   ansible.builtin.git:
@@ -251,50 +180,11 @@
   environment:
     PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
 
-- name: Ensure the Cursor CLI config file exists
-  ansible.builtin.copy:
-    dest: "{{ local_home }}/.cursor/cli-config.json"
-    content: |
-      {
-        "attribution": {
-          "attributeCommitsToAgent": false,
-          "attributePRsToAgent": false
-        }
-      }
-    force: false
-    mode: "0600"
-
-- name: Fill an empty Cursor CLI config
-  ansible.builtin.replace:
-    path: "{{ local_home }}/.cursor/cli-config.json"
-    regexp: '(?s)\A\s*\{\s*\}\s*\Z'
-    replace: |
-      {
-        "attribution": {
-          "attributeCommitsToAgent": false,
-          "attributePRsToAgent": false
-        }
-      }
-
-- name: Turn off Cursor signature flags
-  ansible.builtin.replace:
-    path: "{{ local_home }}/.cursor/cli-config.json"
-    regexp: '("{{ item }}"\s*:\s*)true\b'
-    replace: '\1false'
-  loop:
-    - attributeCommitsToAgent
-    - attributePRsToAgent
-
-- name: Add Cursor attribution when the CLI config omits it
-  ansible.builtin.replace:
-    path: "{{ local_home }}/.cursor/cli-config.json"
-    regexp: '(?s)\A\{(?!.*?"attributeCommitsToAgent")\n'
-    replace: |
-      {
-        "attribution": {
-          "attributeCommitsToAgent": false,
-          "attributePRsToAgent": false
-        },
+- name: Set the Cursor CLI settings
+  ansible.builtin.include_tasks: json_merge.yml
+  vars:
+    merge_file: "{{ local_home }}/.cursor/cli-config.json"
+    merge_values: "{{ cursor_cli_settings }}"
 
 - name: Link manual skills into Cursor
   ansible.builtin.file:
