@@ -36,13 +36,6 @@ for tool in pnpm playwright-cli; do
   fi
 done
 
-if grep -q -- '--skip-tags host' "${DEVCONTAINER}/post-create.sh"; then
-  while IFS= read -r package; do
-    [[ -n "${package}" ]] || continue
-    dpkg_installed "${package}" && fail "host package ${package} is installed"
-  done < <(yaml "${DEBIAN_VARS}" '.host_packages[]')
-fi
-
 count="$(yaml "${DEBIAN_VARS}" '.remote_executables | length')"
 for ((i = 0; i < count; i++)); do
   item_name="$(yaml "${DEBIAN_VARS}" ".remote_executables[${i}].name")"
@@ -179,8 +172,8 @@ fi
 
 git_name="$(git config --global user.name || true)"
 git_email="$(git config --global user.email || true)"
-[[ "${git_name}" == "$(env_value "${DEVCONTAINER}/.env" GIT_USER_NAME)" ]] || fail "git user.name is ${git_name}"
-[[ "${git_email}" == "$(env_value "${DEVCONTAINER}/.env" GIT_USER_EMAIL)" ]] || fail "git user.email is ${git_email}"
+[[ -n "${git_name}" ]] || fail "git user.name is not set"
+[[ -n "${git_email}" ]] || fail "git user.email is not set"
 
 groups="$(id -nG "${USER:-alex}" 2>/dev/null || true)"
 while IFS= read -r group; do

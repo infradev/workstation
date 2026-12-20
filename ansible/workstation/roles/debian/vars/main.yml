@@ -10,9 +10,15 @@ packages:
   - bubblewrap
   - build-essential
   - ca-certificates
+  - certbot
   - "claude-code={{ tool_versions.claude_code }}"
+  - containerd.io
   - curl
   - direnv
+  - docker-buildx-plugin
+  - docker-ce
+  - docker-ce-cli
+  - docker-compose-plugin
   - gh
   - git
   - gnupg
@@ -32,11 +38,14 @@ packages:
   - mysql-client
   - nmap
   - npm
+  - openssh-server
   - p7zip-full
   - pipx
   - postgresql-client
   - pv
   - python3
+  - python3-certbot-apache
+  - python3-certbot-nginx
   - python3-debian
   - python3-pip
   - python3-venv
@@ -51,20 +60,6 @@ packages:
   - wget
   - xz-utils
   - zip
-
-# SSH-host only. The devcontainer runs this role with --skip-tags host:
-# Docker-in-Docker already provides the engine, and OpenSSH/certbot do not
-# belong in the container.
-host_packages:
-  - certbot
-  - containerd.io
-  - docker-buildx-plugin
-  - docker-ce
-  - docker-ce-cli
-  - docker-compose-plugin
-  - openssh-server
-  - python3-certbot-apache
-  - python3-certbot-nginx
 
 # Architecture fragments. Templated when the download lists below are used.
 deb_arch: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
@@ -166,8 +161,7 @@ tflint_plugins:
 
 tenv_root: "{{ local_home }}/.local/share/tenv"
 
-# TENV_GITHUB_TOKEN is optional. containerEnv passes the host value into the
-# devcontainer; this forwards it into tenv commands when it is set.
+# TENV_GITHUB_TOKEN is optional. It is forwarded into tenv commands when it is set.
 command_env: "{{ {'HOME': local_home, 'TENV_ROOT': tenv_root, 'TENV_AUTO_INSTALL': 'true'} | combine({'TENV_GITHUB_TOKEN': lookup('env', 'TENV_GITHUB_TOKEN')} if lookup('env', 'TENV_GITHUB_TOKEN') else {}) }}"
 
 # Node.js 24.12 or later has to come first on PATH: the scripts of the software factory are TypeScript that Node.js runs itself,
@@ -206,8 +200,7 @@ commands:
   - cmd: "tenv terramate install {{ tool_versions.terramate }}"
   - cmd: "tenv terramate use {{ tool_versions.terramate }}"
 
-# Tool version pins. The devcontainer image does not install these; postCreate
-# runs this role. TERRATEST_VERSION is not here: Terratest is a Go library,
+# Tool version pins. TERRATEST_VERSION is not here: Terratest is a Go library,
 # and the golang package is already in the apt list.
 tool_versions:
   # renovate: datasource=github-releases depName=argoproj/argo-cd extractVersion=^v(?<version>.+)$

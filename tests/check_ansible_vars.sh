@@ -11,8 +11,6 @@ versions=()
 read_lines versions < <(yaml "${DEBIAN_VARS}" '.tool_versions | keys | .[]')
 packages=()
 read_lines packages < <(yaml "${DEBIAN_VARS}" '.packages[]')
-host_packages=()
-read_lines host_packages < <(yaml "${DEBIAN_VARS}" '.host_packages[]')
 krew_plugins=()
 read_lines krew_plugins < <(yaml "${BASE_VARS}" '.krew_plugins[]')
 manual_skills=()
@@ -33,7 +31,6 @@ done < <(gh_extension_repos)
 assert_sorted "tool_versions keys" "${versions[@]}"
 assert_sorted "remote_executables" "${executables[@]}"
 assert_sorted "packages" "${packages[@]}"
-assert_sorted "host_packages" "${host_packages[@]}"
 assert_sorted "krew_plugins" "${krew_plugins[@]}"
 assert_sorted "manual_skills" "${manual_skills[@]}"
 assert_sorted "homebrew" "${homebrew[@]}"
@@ -127,7 +124,7 @@ while IFS= read -r hit; do
   elif [[ ! "${package}" =~ [^@]@[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     fail "npx runs ${package} with no exact version in ${hit%%:*}"
   fi
-done < <(grep -rnE --exclude-dir=.creds "${npx_call}" "${ROOT}/ansible" "${DEVCONTAINER}")
+done < <(grep -rnE "${npx_call}" "${ROOT}/ansible")
 
 # Linux Mint is based on Ubuntu, so it uses the vars files of its Ubuntu release and has none of its own.
 for mint_file in "${debian_dir}"/*-22.yml "${debian_dir}"/*-23.yml "${debian_dir}"/*-27.yml; do

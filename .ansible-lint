@@ -2,5 +2,4 @@
 profile: min
 exclude_paths:
   - .github
-  - .devcontainer
   - tests
