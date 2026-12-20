@@ -122,6 +122,15 @@
   tags: [host, gui]
   when: ansible_facts['architecture'] == 'x86_64'
 
+- name: Install the shell wrapper of the AWS Client VPN client
+  ansible.builtin.copy:
+    src: aws-vpn-connect
+    dest: "{{ bin_path }}/aws-vpn-connect"
+    owner: "{{ user_name }}"
+    mode: "0755"
+  tags: [host, gui]
+  when: ansible_facts['architecture'] == 'x86_64'
+
 - name: Install remote packages
   apt:
     deb: "{{ item }}"

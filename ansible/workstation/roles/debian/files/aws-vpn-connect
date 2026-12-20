@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Connects an AWS Client VPN profile from a shell, with no desktop, and prints the SAML login URL so that a browser on another machine can open it.
+# usage: aws-vpn-connect import <profile> <file.ovpn>
+#        aws-vpn-connect connect <profile>
+#        aws-vpn-connect disconnect <profile>
+#        aws-vpn-connect status <profile>
+#   `connect` prints the login URL as one line that starts with https://. After the sign-in, the identity provider sends the browser to
+#   http://127.0.0.1:35001 of the machine that runs the browser, so run `connect` over `ssh -L 35001:127.0.0.1:35001 <host>`.
+#   The client keeps the connection after this script ends. AWS_VPN_TIMEOUT is the number of seconds to wait for the connection (default 180).
+# Exit 0 is connected (or done). Exit 1 is not connected after the time out. Exit 2 is a wrong call, an unknown profile or a missing tool.
+set -euo pipefail
+
+die() {
+  echo "aws-vpn-connect: $*" >&2
+  exit 2
+}
+
+[ $# -ge 1 ] || die "usage: aws-vpn-connect import|connect|disconnect|status <profile> [file.ovpn]"
+command -v aws-vpn-client >/dev/null || die "aws-vpn-client is not installed (package awsvpnclient 6.4.0 or later)"
+command -v jq >/dev/null || die "jq is not installed"
+
+action=$1
+profile=${2:-}
+[ -n "$profile" ] || die "the profile name is missing"
+
+work=""
+trap '[ -z "$work" ] || rm -rf "$work"' EXIT
+
+status() {
+  aws-vpn-client get-connection-status --profile-name "$profile" | jq -r '."connection-status"'
+}
+
+connect() {
+  aws-vpn-client list-profiles | jq -e --arg p "$profile" 'any(.[]; ."profile-name" == $p)' >/dev/null ||
+    die "no profile named $profile (aws-vpn-client list-profiles; aws-vpn-connect import <profile> <file.ovpn>)"
+  if [ "$(status)" = Connected ]; then
+    echo "connected"
+    return 0
+  fi
+
+  local shown="" url
+  work=$(mktemp -d)
+  # The client opens the login page with xdg-open. This stand-in records the URL, so that no browser starts on this machine.
+  # shellcheck disable=SC2016  # the single quotes keep $1 for the stand-in, which expands it
+  printf '#!/bin/bash\nprintf "%%s\\n" "$1" >> "%s/url"\n' "$work" >"$work/xdg-open"
+  chmod +x "$work/xdg-open"
+  PATH="$work:$PATH" nohup aws-vpn-client connect --profile-name "$profile" >"$work/connect.log" 2>&1 </dev/null &
+
+  local routes deadline=$((SECONDS + ${AWS_VPN_TIMEOUT:-180}))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    url=$(tail -n 1 "$work/url" 2>/dev/null || true)
+    if [ -n "$url" ] && [ "$url" != "$shown" ]; then
+      echo "$url"
+      shown=$url
+    fi
+    if [ "$(status)" = Connected ]; then
+      # A default route through the tunnel sends all traffic of this machine through the VPN, which can cut an ssh session.
+      routes=$(ip -4 route show default 2>/dev/null || true)
+      if [[ $routes == *' dev tun'* ]]; then
+        echo "aws-vpn-connect: the default route goes through the VPN" >&2
+      fi
+      echo "connected"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "aws-vpn-connect: not connected after ${AWS_VPN_TIMEOUT:-180} s (status $(status))" >&2
+  cat "$work/connect.log" >&2
+  return 1
+}
+
+case "$action" in
+  import)
+    [ -f "${3:-}" ] || die "usage: aws-vpn-connect import <profile> <file.ovpn>"
+    aws-vpn-client import-profile --profile-name "$profile" --config-path "$3"
+    ;;
+  connect) connect ;;
+  disconnect) aws-vpn-client disconnect --profile-name "$profile" ;;
+  status) status ;;
+  *) die "unknown action $action" ;;
+esac
