@@ -71,13 +71,8 @@ bashrc_includes:
   - "[ -f ~/.bash_profile ] && . ~/.bash_profile"
 
 git_repos:
-  - name: projects/infradev/workstation
+  - name: projects/infradev/repos/workstation
     repo: https://github.com/infradev/workstation.git
-  # Private. Cloned only when git ls-remote succeeds without prompting
-  # (gh auth setup-git). CI and a devcontainer without that login skip it.
-  - name: projects/software-factory
-    repo: https://github.com/infradev/software-factory.git
-    optional: true
 
 repos: []
 

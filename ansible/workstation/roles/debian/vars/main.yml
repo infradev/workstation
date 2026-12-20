@@ -101,10 +101,14 @@ remote_executables:
     url: "https://github.com/derailed/k9s/releases/download/v{{ tool_versions.k9s }}/k9s_Linux_{{ deb_arch }}.tar.gz"
   - name: kind
     url: "https://github.com/kubernetes-sigs/kind/releases/download/v{{ tool_versions.kind }}/kind-linux-{{ deb_arch }}"
+  - name: kubeconform
+    url: "https://github.com/yannh/kubeconform/releases/download/v{{ tool_versions.kubeconform }}/kubeconform-linux-{{ deb_arch }}.tar.gz"
   - name: kubectx
     url: "https://github.com/ahmetb/kubectx/releases/download/v{{ tool_versions.kubectx }}/kubectx_v{{ tool_versions.kubectx }}_linux_{{ gnu_arch }}.tar.gz"
   - name: kubens
     url: "https://github.com/ahmetb/kubectx/releases/download/v{{ tool_versions.kubectx }}/kubens_v{{ tool_versions.kubectx }}_linux_{{ gnu_arch }}.tar.gz"
+  - name: kustomize
+    url: "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv{{ tool_versions.kustomize }}/kustomize_v{{ tool_versions.kustomize }}_linux_{{ deb_arch }}.tar.gz"
   - name: mise
     url: "https://github.com/jdx/mise/releases/download/v{{ tool_versions.mise }}/mise-v{{ tool_versions.mise }}-linux-{{ mise_arch }}.tar.gz"
     archive_src: "mise/bin/mise"
@@ -231,8 +235,12 @@ tool_versions:
   kind: "0.33.0"
   # renovate: datasource=github-releases depName=kubernetes-sigs/krew extractVersion=^v(?<version>.+)$
   krew: "0.5.0"
+  # renovate: datasource=github-releases depName=yannh/kubeconform extractVersion=^v(?<version>.+)$
+  kubeconform: "0.8.0"
   # renovate: datasource=github-releases depName=ahmetb/kubectx extractVersion=^v(?<version>.+)$
   kubectx: "0.11.0"
+  # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/v(?<version>.+)$
+  kustomize: "5.8.3"
   # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
   mise: "2026.11.3"
   # renovate: datasource=node-version depName=node

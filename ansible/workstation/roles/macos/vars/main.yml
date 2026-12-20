@@ -25,7 +25,9 @@ homebrew:
   - kind
   - kompose
   - krew
+  - kubeconform
   - kubectl
+  - kustomize
   - lens
   - libpq
   - mise
