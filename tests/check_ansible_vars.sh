@@ -130,8 +130,13 @@ while IFS= read -r hit; do
 done < <(grep -rnE --exclude-dir=.creds "${npx_call}" "${ROOT}/ansible" "${DEVCONTAINER}")
 
 # Linux Mint is based on Ubuntu, so it uses the vars files of its Ubuntu release and has none of its own.
-for mint_file in "${debian_dir}"/*-22.yml; do
+for mint_file in "${debian_dir}"/*-22.yml "${debian_dir}"/*-27.yml; do
   [[ ! -e "${mint_file}" ]] || fail "$(basename "${mint_file}") is a Linux Mint vars file: map Mint to its Ubuntu release"
+done
+# Mint 22 is Ubuntu 24.04 and Mint 27 is Ubuntu 26.04, and each target has its vars files.
+grep -qF "{'22': '24', '27': '26'}" "${ANSIBLE}/ansible.yml" || fail "ansible.yml does not map Linux Mint 22 to Ubuntu 24 and Linux Mint 27 to Ubuntu 26"
+for arch_file in x86_64-24 aarch64-24 x86_64-26 aarch64-26; do
+  [[ -e "${debian_dir}/${arch_file}.yml" ]] || fail "${arch_file}.yml is missing, and a Linux Mint release maps to it"
 done
 grep -q 'ubuntu_major_version' "${ANSIBLE}/ansible.yml" || fail "ansible.yml does not map Linux Mint to its Ubuntu release"
 grep -q 'ubuntu_major_version' "${ANSIBLE}/roles/debian/tasks/main.yml" || fail "the debian role does not use ubuntu_major_version"
