@@ -33,6 +33,8 @@ jobs:
         run: ansible-playbook -i inventory ansible.yml --list-tasks
       - name: Check Linux role vars
         run: bash tests/check_ansible_vars.sh
+      - name: Check the AWS VPN wrapper
+        run: bash tests/check_aws_vpn_connect.sh
 
   settings:
     runs-on: ubuntu-26.04-arm
