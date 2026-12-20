@@ -10,7 +10,6 @@ BASE_VARS="${ANSIBLE}/roles/base/vars/main.yml"
 MACOS_VARS="${ANSIBLE}/roles/macos/vars/main.yml"
 BASH_PROFILE="${ANSIBLE}/roles/base/templates/bash_profile.j2"
 FINALIZE="${ANSIBLE}/roles/base/tasks/finalize.yml"
-DEVCONTAINER="${ROOT}/.devcontainer"
 FAILURES=""
 
 fail() {
@@ -23,12 +22,6 @@ finish() {
     exit 1
   fi
   printf '%s\n' "$1"
-}
-
-env_value() {
-  local file="$1" key="$2" line
-  line="$(grep -E "^${key}=" "${file}" | head -n 1 || true)"
-  printf '%s' "${line#*=}"
 }
 
 run_capture() {
@@ -116,13 +109,6 @@ gh_extension_repos() {
 extension_command() {
   local name="${1##*/}"
   printf '%s' "${name#gh-}"
-}
-
-json_value() {
-  local file="$1" key="$2"
-  grep -E "^[[:space:]]*\"${key}\"[[:space:]]*:" "${file}" \
-    | head -n 1 \
-    | sed -E 's/^[^:]*:[[:space:]]*"([^"]*)".*/\1/'
 }
 
 assert_sorted() {

@@ -25,8 +25,7 @@
     - "{{ playbook_dir }}/../../.git"
   register: pre_commit_checkout
 
-# The devcontainer CI job bind-mounts the runner checkout, which alex cannot
-# write. Skip the hook there. A workstation owns the repo and still installs it.
+# Skip the hook when the git hooks folder is not writable.
 - name: Check whether git hooks are writable
   ansible.builtin.stat:
     path: "{{ playbook_dir }}/../../.git/hooks"
@@ -307,7 +306,6 @@
   ignore_errors: yes
 
 # Mac: macos role runs `cursor --install-extension` (local app).
-# Dev Container: customizations.vscode.extensions in .devcontainer/devcontainer.json.
 # SSH Linux: install into the remote server via the Cursor remote CLI once it exists
 # (created on first Remote SSH connect). client_extensions stay Mac-only.
 - name: Locate Cursor remote CLI
@@ -331,9 +329,7 @@
     - ansible_facts['os_family'] == 'Debian'
     - (cursor_remote_cli.stdout | default('')) | length > 0
 
-# graphify writes .cursor/rules in the playbook directory. The devcontainer CI
-# checkout is owned by the runner, so skip it there. A workstation can write
-# that directory and still gets the Cursor rule.
+# graphify writes .cursor/rules in the playbook directory. Skip it when that directory is not writable.
 - name: Check whether the playbook directory is writable
   ansible.builtin.stat:
     path: "{{ playbook_dir }}"

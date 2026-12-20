@@ -5,7 +5,6 @@
   ],
   "enabledManagers": [
     "github-actions",
-    "devcontainer",
     "custom.regex"
   ],
   "schedule": [

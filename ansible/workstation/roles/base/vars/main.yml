@@ -157,8 +157,6 @@ vscode:
       "git.repositoryScanMaxDepth": 2,
       "git.repositoryScanIgnoredFolders": [
         "node_modules",
-        ".creds",
-        ".devcontainer",
         ".terraform",
         ".claude",
         ".cursor",
@@ -202,7 +200,6 @@ vscode:
         "aquasecurity",
         "azurerm",
         "checkov",
-        "devcontainer",
         "egm",
         "gcloud",
         "hadolint",
