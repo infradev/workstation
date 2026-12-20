@@ -220,7 +220,7 @@ Skills that ship as a `SKILL.md` directory, with no marketplace manifest, are `a
 
 | Job | What it runs |
 | --- | --- |
-| `ansible` | `ansible-playbook --syntax-check`, `--list-tasks`, and `tests/check_ansible_vars.sh` |
+| `ansible` | `ansible-playbook --syntax-check`, `--list-tasks`, `tests/check_ansible_vars.sh`, and `tests/check_aws_vpn_connect.sh` |
 | `settings` | `tests/check_settings.sh`, which checks that the Dockerfile, `devcontainer.json`, and `.env` agree. `.env` holds `VARIANT` and the git identity. |
 | `devcontainer` | `docker build` of `.devcontainer`, then `tests/verify_image.sh`, then `post-create` and `tests/verify_provision.sh` inside the image |
 
