@@ -2,6 +2,64 @@ user_groups:
   - docker
   - sudo
 
+# The Ubuntu releases and the architectures that the role supports. A Linux Mint host counts by its Ubuntu base (ansible.yml).
+supported_ubuntu_majors: ["24", "26"]
+supported_architectures: [x86_64, aarch64]
+
+# Apt repositories. The suite of a repository that follows the release is the Ubuntu codename of the host, and its architecture is
+# deb_arch. A repository with only_architecture is added on that architecture only (awsvpnclient is x86_64 only).
+repositories:
+  - name: aws-vpn-client
+    uris: "https://d20adtppz83p9s.cloudfront.net/GTK/latest/debian-repo"
+    suites: ubuntu
+    components: main
+    architectures: "{{ deb_arch }}"
+    only_architecture: x86_64
+    signed_by: "https://d20adtppz83p9s.cloudfront.net/GTK/latest/debian-repo/awsvpnclient_public_key.asc"
+  - name: azure-cli
+    uris: "https://packages.microsoft.com/repos/azure-cli/"
+    suites: "{{ ubuntu_codename }}"
+    components: main
+    architectures: "{{ deb_arch }}"
+    signed_by: "https://packages.microsoft.com/keys/microsoft.asc"
+  - name: claude-code
+    uris: "https://downloads.claude.ai/claude-code/apt/stable"
+    suites: stable
+    components: main
+    signed_by: "https://downloads.claude.ai/keys/claude-code.asc"
+  - name: docker
+    uris: "https://download.docker.com/linux/ubuntu"
+    suites: "{{ ubuntu_codename }}"
+    components: stable
+    architectures: "{{ deb_arch }}"
+    signed_by: "https://download.docker.com/linux/ubuntu/gpg"
+  - name: gcloud
+    uris: "https://packages.cloud.google.com/apt"
+    suites: cloud-sdk
+    components: main
+    signed_by: "https://packages.cloud.google.com/apt/doc/apt-key.gpg"
+  - name: github-cli
+    uris: "https://cli.github.com/packages"
+    suites: stable
+    components: main
+    architectures: "{{ deb_arch }}"
+    signed_by: "https://cli.github.com/packages/githubcli-archive-keyring.gpg"
+  - name: helm
+    uris: "https://packages.buildkite.com/helm-linux/helm-debian/any/"
+    suites: any
+    components: main
+    signed_by: "https://packages.buildkite.com/helm-linux/helm-debian/gpgkey"
+  - name: k8s
+    uris: "https://pkgs.k8s.io/core:/stable:/v1.35/deb/"
+    suites: "/"
+    signed_by: "https://pkgs.k8s.io/core:/stable:/v1.35/deb/Release.key"
+  - name: tenv
+    uris: "https://dl.cloudsmith.io/public/tofuutils/tenv/deb/ubuntu"
+    suites: "{{ ubuntu_codename }}"
+    components: main
+    architectures: "{{ deb_arch }}"
+    signed_by: "https://dl.cloudsmith.io/public/tofuutils/tenv/gpg.8ACD4386ADD982F6.key"
+
 packages:
   - age
   - apt-transport-https

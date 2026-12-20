@@ -107,6 +107,3 @@
 
 - debug:
     msg: "{{ ansible_facts['distribution'] }}"
-
-- debug:
-    msg: "{{ architecture }}-{{ ubuntu_major_version | default(distribution_major_version) }}.yml"

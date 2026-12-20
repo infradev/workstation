@@ -44,24 +44,19 @@ while IFS=$'\t' read -r name url; do
   done
 done < <(yaml "${DEBIAN_VARS}" '.remote_executables[] | [.name, .url] | @tsv')
 
-x86_repo_names=""
-arm_repo_names=""
-for arch_file in "${debian_dir}"/*-*.yml; do
-  base="$(basename "${arch_file}")"
-  names="$(yaml "${arch_file}" '.repositories[].name')"
-  # shellcheck disable=SC2086
-  assert_sorted "${base} repositories" ${names}
-  if [[ "${base}" == aarch64-* ]]; then
-    if [[ -z "${arm_repo_names}" ]]; then
-      arm_repo_names="${names}"
-    elif [[ "${names}" != "${arm_repo_names}" ]]; then
-      fail "${base} repository names differ"
-    fi
-  elif [[ -z "${x86_repo_names}" ]]; then
-    x86_repo_names="${names}"
-  elif [[ "${names}" != "${x86_repo_names}" ]]; then
-    fail "${base} repository names differ"
-  fi
+# The apt repositories are one list in main.yml. A repository that follows the release names {{ ubuntu_codename }}, never a codename of
+# ansible.yml, and no vars file exists for one architecture or release.
+repository_names=()
+read_lines repository_names < <(yaml "${DEBIAN_VARS}" '.repositories[].name')
+assert_sorted "repositories" "${repository_names[@]}"
+codenames=()
+read_lines codenames < <(grep -oE "'[a-z]+': '[0-9]+'" "${ANSIBLE}/ansible.yml" | cut -d"'" -f2)
+while IFS=$'\t' read -r name uris suites signed_by; do
+  [[ -n "${uris}" && -n "${suites}" && -n "${signed_by}" ]] || fail "repository ${name} has no uris, suites or signed_by"
+  ! list_has "${suites}" "${codenames[@]}" || fail "repository ${name} names the suite ${suites}: use {{ ubuntu_codename }}"
+done < <(yaml "${DEBIAN_VARS}" '.repositories[] | [.name, .uris, .suites, .signed_by] | @tsv')
+for extra in "${debian_dir}"/*-*.yml; do
+  [[ ! -e "${extra}" ]] || fail "$(basename "${extra}") is a vars file for one architecture or release: the repositories belong in main.yml"
 done
 
 # The tools of the software-factory repository (plugins/software-factory/tools/core.yaml and its bars).
@@ -126,16 +121,11 @@ while IFS= read -r hit; do
   fi
 done < <(grep -rnE "${npx_call}" "${ROOT}/ansible")
 
-# Linux Mint is based on Ubuntu, so it uses the vars files of its Ubuntu release and has none of its own.
-for mint_file in "${debian_dir}"/*-22.yml "${debian_dir}"/*-23.yml "${debian_dir}"/*-27.yml; do
-  [[ ! -e "${mint_file}" ]] || fail "$(basename "${mint_file}") is a Linux Mint vars file: map Mint to its Ubuntu release"
-done
-# A Mint host maps by the Ubuntu codename of its os-release (noble is Ubuntu 24.04, resolute is Ubuntu 26.04), and each target has its vars files.
+# A Mint host maps by the Ubuntu codename of its os-release, and the releases that map names are the releases that the Debian role supports.
 grep -q "UBUNTU_CODENAME" "${ANSIBLE}/ansible.yml" || fail "ansible.yml does not read UBUNTU_CODENAME for a Linux Mint host"
-grep -qF "{'noble': '24', 'resolute': '26'}" "${ANSIBLE}/ansible.yml" || fail "ansible.yml does not map the Ubuntu codenames noble and resolute to 24 and 26"
-for arch_file in x86_64-24 aarch64-24 x86_64-26 aarch64-26; do
-  [[ -e "${debian_dir}/${arch_file}.yml" ]] || fail "${arch_file}.yml is missing, and a Linux Mint release maps to it"
-done
+mapped_majors="$(grep -oE "'[a-z]+': '[0-9]+'" "${ANSIBLE}/ansible.yml" | cut -d"'" -f4 | sort | paste -sd, -)"
+supported_majors="$(yaml "${DEBIAN_VARS}" '.supported_ubuntu_majors | sort | join(",")')"
+[[ "${mapped_majors}" == "${supported_majors}" ]] || fail "ansible.yml maps the Ubuntu releases ${mapped_majors} and supported_ubuntu_majors is ${supported_majors}"
 grep -q 'ubuntu_major_version' "${ANSIBLE}/ansible.yml" || fail "ansible.yml does not map Linux Mint to its Ubuntu release"
 grep -q 'ubuntu_major_version' "${ANSIBLE}/roles/debian/tasks/main.yml" || fail "the debian role does not use ubuntu_major_version"
 
