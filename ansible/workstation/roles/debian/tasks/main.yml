@@ -1,8 +1,14 @@
 ---
 
-- name: Include vars
-  include_vars:
-    file: "{{ architecture }}-{{ ubuntu_major_version }}.yml"
+- name: Check the Ubuntu release and the architecture
+  ansible.builtin.assert:
+    that:
+      - ubuntu_major_version in supported_ubuntu_majors
+      - architecture in supported_architectures
+    fail_msg: >-
+      Ubuntu {{ ubuntu_major_version }} on {{ architecture }} is not supported.
+      Supported: Ubuntu {{ supported_ubuntu_majors | join(' and ') }} on {{ supported_architectures | join(' and ') }}.
+    quiet: true
 
 - name: Ensure groups exist
   group:
@@ -46,6 +52,7 @@
     signed_by: "{{ item.signed_by }}"
     install_python_debian: "{{ true if ansible_version.full is version('2.20', '>=') else omit }}"
   loop: "{{ repositories }}"
+  when: item.only_architecture is not defined or item.only_architecture == architecture
   become: true
 
 # deb822_repository does not refresh the apt cache itself (see module docs),

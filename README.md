@@ -22,7 +22,7 @@ This repository has no Dev Container. A repository that took `.devcontainer` fro
 | Surface | Needs |
 | --- | --- |
 | macOS | Homebrew, then `brew install ansible`. Apple silicon and Intel are both supported. |
-| Ubuntu host | 24.04 or 26.04, `x86_64` or `aarch64`, with `sudo apt-get install -y ansible-core`. Apt repos for those four combinations live in `ansible/workstation/roles/debian/vars/`. |
+| Ubuntu host | 24.04 or 26.04, `x86_64` or `aarch64`, with `sudo apt-get install -y ansible-core`. The apt repositories are the list `repositories` in `ansible/workstation/roles/debian/vars/main.yml`. The role stops with a message on any other release or architecture. |
 
 The account that runs the playbook must already be able to `sudo`. The first run has no passwordless sudo yet, so `make run` asks for the sudo password with `--ask-become-pass`. Later runs find the drop-in in `/etc/sudoers.d` and do not ask. Run `make run` in Terminal or iTerm. A window without a terminal cannot show the password prompt.
 
@@ -70,8 +70,7 @@ Role vars are the lists. The playbook and `tests/verify_provision.sh` read them,
 | Concern | File |
 | --- | --- |
 | Home directories, shell templates, git repos to clone, editor settings, Claude marketplaces and plugins, Krew plugins | `ansible/workstation/roles/base/vars/main.yml` |
-| Ubuntu packages, `.deb` downloads, GitHub release binaries, pipx packages, tenv installs, `tool_versions` | `ansible/workstation/roles/debian/vars/main.yml` |
-| Apt repositories for one architecture and Ubuntu major version | `ansible/workstation/roles/debian/vars/<arch>-<major>.yml` |
+| Ubuntu packages, apt repositories, `.deb` downloads, GitHub release binaries, pipx packages, tenv installs, `tool_versions` | `ansible/workstation/roles/debian/vars/main.yml` |
 | Homebrew formulae, casks, and macOS-only editor extensions | `ansible/workstation/roles/macos/vars/main.yml` |
 
 On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt, and Terramate; tflint plus the AWS, Azure, and GCP rulesets; terraform-docs, infracost, checkov, tfsec, terrascan, sops), and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). tenv comes from the tofuutils Cloudsmith apt repo at the version in `tool_versions.tenv`. Finalize installs pre-commit with `uv` on macOS and Ubuntu, then runs `pre-commit install` when this repository still has a `.git` directory and `.git/hooks` is writable.
@@ -166,7 +165,8 @@ Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions,
 | Change | Edit |
 | --- | --- |
 | Ubuntu package or pinned binary | `roles/debian/vars/main.yml` (`packages`, `remote_executables`, `remote_packages`, `tool_versions`) |
-| Apt repository or a new Ubuntu release | a new or existing `roles/debian/vars/<arch>-<major>.yml` |
+| Apt repository | `roles/debian/vars/main.yml` (`repositories`) |
+| A new Ubuntu release | `supported_ubuntu_majors` in `roles/debian/vars/main.yml` and the codename map in `ansible.yml` |
 | macOS formula, cask, or client extension | `roles/macos/vars/main.yml` |
 | Shared editor extension or setting | `roles/base/vars/main.yml` (`vscode`) |
 | Claude marketplace or plugin | `roles/base/vars/main.yml` (`ai.marketplaces`, `ai.plugins`) |

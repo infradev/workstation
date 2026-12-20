@@ -172,8 +172,11 @@ fi
 
 git_name="$(git config --global user.name || true)"
 git_email="$(git config --global user.email || true)"
-[[ -n "${git_name}" ]] || fail "git user.name is not set"
-[[ -n "${git_email}" ]] || fail "git user.email is not set"
+base_tasks="${ANSIBLE}/roles/base/tasks/main.yml"
+want_name="$(yaml "${base_tasks}" '.[] | select(."community.general.git_config".name == "user.name") | ."community.general.git_config".value')"
+want_email="$(yaml "${base_tasks}" '.[] | select(."community.general.git_config".name == "user.email") | ."community.general.git_config".value')"
+[[ "${git_name}" == "${want_name}" ]] || fail "git user.name is ${git_name}, not ${want_name}"
+[[ "${git_email}" == "${want_email}" ]] || fail "git user.email is ${git_email}, not ${want_email}"
 
 groups="$(id -nG "${USER:-alex}" 2>/dev/null || true)"
 while IFS= read -r group; do
