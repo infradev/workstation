@@ -46,7 +46,8 @@ connect() {
   chmod +x "$work/xdg-open"
   PATH="$work:$PATH" nohup aws-vpn-client connect --profile-name "$profile" >"$work/connect.log" 2>&1 </dev/null &
 
-  local routes deadline=$((SECONDS + ${AWS_VPN_TIMEOUT:-180}))
+  local routes timeout=${AWS_VPN_TIMEOUT:-180}
+  local deadline=$((SECONDS + timeout))
   while [ "$SECONDS" -lt "$deadline" ]; do
     url=$(tail -n 1 "$work/url" 2>/dev/null || true)
     if [ -n "$url" ] && [ "$url" != "$shown" ]; then
@@ -64,7 +65,7 @@ connect() {
     fi
     sleep 2
   done
-  echo "aws-vpn-connect: not connected after ${AWS_VPN_TIMEOUT:-180} s (status $(status))" >&2
+  echo "aws-vpn-connect: not connected after $timeout s (status $(status))" >&2
   cat "$work/connect.log" >&2
   return 1
 }

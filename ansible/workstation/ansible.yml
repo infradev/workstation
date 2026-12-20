@@ -12,9 +12,11 @@
     data_dir: "{{ local_home }}/.local/share"
     os_family: "{{ ansible_facts['os_family'] | lower }}"
     distribution_major_version: "{{ ansible_facts['distribution_major_version'] }}"
-    # Linux Mint 22 is based on Ubuntu 24.04 and Linux Mint 27 on Ubuntu 26.04, so each uses the vars files of its Ubuntu
-    # release. A Mint release that is not listed fails here, and so does an unknown Mint release in the lookup.
-    ubuntu_major_version: "{{ {'22': '24', '27': '26'}[distribution_major_version] if ansible_facts['distribution'] in ['Linux Mint', 'LinuxMint'] else distribution_major_version }}"
+    # A Linux Mint host uses the vars files of its Ubuntu base. Mint numbers its own releases, so the base comes from the
+    # UBUNTU_CODENAME of /etc/os-release (noble is Ubuntu 24.04, resolute is Ubuntu 26.04). An Ubuntu base that is not
+    # listed fails here.
+    ubuntu_codename: "{{ lookup('file', '/etc/os-release') | regex_search('(?m)^UBUNTU_CODENAME=(\\S+)', '\\1') | first }}"
+    ubuntu_major_version: "{{ {'noble': '24', 'resolute': '26'}[ubuntu_codename] if ansible_facts['distribution'] in ['Linux Mint', 'LinuxMint'] else distribution_major_version }}"
     architecture: "{{ ansible_facts['architecture'] }}"
   environment:
   roles:
