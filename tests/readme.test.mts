@@ -1,16 +1,20 @@
 // The README is the map of the repository: it names each folder and each list once, with its purpose, and it names nothing that is gone.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { BASE_VARS, DEBIAN_VARS, MACOS_VARS, README, ROOT, read, yamlOf } from './support.mts';
+import { ANSIBLE, BASE_VARS, DEBIAN_VARS, keysOf, MACOS_VARS, README, ROOT, read, yamlOf } from './support.mts';
 
 const readme = read(README);
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// A name counts as one use when no letter, digit, dot or hyphen touches it, so `.ansible-lint` is not a use of `ansible`.
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// A name counts as one use when no letter, digit, underscore, dot or hyphen comes before it and no letter, digit, underscore or hyphen comes after it, so `.ansible-lint` is not a use of `ansible`.
 const count = (text: string, needle: string): number =>
-  (text.match(new RegExp(`(?<![\\w.-])${escape(needle)}(?![\\w-])`, 'g')) ?? []).length;
+  (text.match(new RegExp(`(?<![\\w.-])${escapeRegExp(needle)}(?![\\w-])`, 'g')) ?? []).length;
 
 // The fenced block that starts the section Layout.
+// The section Lists, up to the next heading.
+const lists = /## Lists\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? '';
 const layout = /## Layout\n+```[a-z]*\n([\s\S]*?)```/.exec(readme)?.[1] ?? '';
 
 // A top-level entry that git tracks, and each folder of a role.
@@ -22,11 +26,11 @@ const topLevel = [
       .map((path) => path.split('/')[0] ?? ''),
   ),
 ];
-const roles = ['base', 'debian', 'macos'].map((name) => `roles/${name}/`);
+const roles = readdirSync(join(ANSIBLE, 'roles')).map((name) => `roles/${name}/`);
 
 // Keys that carry a value for the playbook and that nobody edits: the maps of a machine architecture and the plumbing of a download.
 const PLUMBING = /_arch$|_target$|^(node_dir|node_links|command_env|commands|tenv_root|user_groups|pip)$/;
-const keysOf = (path: string): string[] => Object.keys(yamlOf(path) as Record<string, unknown>).filter((key) => !PLUMBING.test(key));
+const listKeys = (path: string): string[] => keysOf(yamlOf(path)).filter((key) => !PLUMBING.test(key));
 
 test('the layout names each tracked top-level entry and each role once', () => {
   assert.ok(layout.length > 0, 'the README has no fenced block under Layout');
@@ -34,9 +38,10 @@ test('the layout names each tracked top-level entry and each role once', () => {
   assert.deepEqual(wrong, [], 'each of these is named zero times or more than once in the layout');
 });
 
-test('each list of the role variables is named once in the README, in a code span', () => {
-  const keys = [BASE_VARS, DEBIAN_VARS, MACOS_VARS].flatMap(keysOf);
-  const wrong = keys.filter((key) => (readme.match(new RegExp(`\`${key}(\\.[a-z_]+)?\``, 'g')) ?? []).length !== 1);
+test('each list of the role variables is named once in the table of lists, in a code span', () => {
+  assert.ok(lists.length > 0, 'the README has no section Lists');
+  const keys = [BASE_VARS, DEBIAN_VARS, MACOS_VARS].flatMap(listKeys);
+  const wrong = keys.filter((key) => (lists.match(new RegExp(`\`${key}(\\.[a-z_]+)?\``, 'g')) ?? []).length !== 1);
   assert.deepEqual(wrong, [], 'each of these keys is named zero times or more than once');
 });
 
@@ -44,7 +49,7 @@ test('the APM file and its lock file are named once', () => {
   for (const name of ['files/apm.yml', 'files/apm.lock.yaml']) assert.equal(count(readme, name), 1, name);
 });
 
-test('the README names nothing that is gone', () => {
+test('the README holds none of the forbidden terms', () => {
   for (const gone of [
     'Dev Container',
     'devcontainer',

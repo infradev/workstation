@@ -33,7 +33,8 @@ ansible/workstation/     the playbook, the local inventory and the Makefile
 .github/                 the workstation and lint workflows
 tests/                   TypeScript checks of the lists, the templates and this map
 README.md                this map
-package.json, pnpm-lock.yaml, tsconfig.json, tsconfig.base.json, biome.json   type check, lint and test scripts
+package.json, pnpm-lock.yaml   the scripts and the lock of the pnpm packages
+tsconfig.json, tsconfig.base.json, biome.json   the type check and the lint and format rules
 renovate.json            Saturday version updates
 requirements.yml         the Ansible collections
 .pre-commit-config.yaml, .markdownlint.yaml, .yamllint.yaml, .ansible-lint, .editorconfig, .gitignore   lint hooks and editor settings
@@ -50,8 +51,8 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Editor settings and extensions for every OS | `vscode` | `roles/base/vars/main.yml` |
 | User settings of Claude Code and Cursor | `claude_user_settings`, `claude_statusline`, `cursor_cli_settings` | `roles/base/vars/main.yml` |
 | Claude Code plugins: marketplaces pinned to a commit, and plugin ids | `ai` | `roles/base/vars/main.yml` |
-| Skills and the Cursor MCP server: the APM version, and the old skill folders that the first run removes | `apm`, `replaced_skill_folders` | `roles/base/vars/main.yml` |
-| The APM file and its lock file | | `roles/base/files/apm.yml`, `roles/base/files/apm.lock.yaml` |
+| Skills and the Cursor MCP server: the APM version, and the replaced skill folders that the first run removes | `apm`, `replaced_skill_folders` | `roles/base/vars/main.yml` |
+| The APM file and its lock file | the two files are the lists | `roles/base/files/apm.yml`, `roles/base/files/apm.lock.yaml` |
 | Krew plugins and `npx` tools | `krew_plugins`, `npx_versions` | `roles/base/vars/main.yml` |
 | Ubuntu releases and architectures that the role supports, apt repositories, packages | `supported_ubuntu_majors`, `supported_architectures`, `repositories`, `packages` | `roles/debian/vars/main.yml` |
 | Ubuntu downloads and installs: `.deb` files, GitHub release binaries and tarballs, npm and pipx packages, tflint rulesets, pinned versions | `remote_packages`, `remote_executables`, `archives`, `npm_packages`, `pipx_packages`, `tflint_plugins`, `tool_versions` | `roles/debian/vars/main.yml` |
