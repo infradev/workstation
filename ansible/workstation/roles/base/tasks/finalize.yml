@@ -59,12 +59,15 @@
 
 - name: Update Krew plugin list
   ansible.builtin.shell: kubectl krew update
+  changed_when: false
   environment:
     KREW_ROOT: "{{ local_home }}/.krew"
     PATH: "{{ local_home }}/.krew/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
 
 - name: Install Krew plugins
   ansible.builtin.shell: "kubectl krew install {{ item }}"
+  register: krew_install
+  changed_when: "'it is already installed' not in (krew_install.stdout ~ krew_install.stderr)"
   environment:
     KREW_ROOT: "{{ local_home }}/.krew"
     PATH: "{{ local_home }}/.krew/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
@@ -127,7 +130,7 @@
   ansible.builtin.command: "claude plugin install {{ item }}"
   loop: "{{ ai.plugins }}"
   register: claude_plugin_install
-  changed_when: true
+  changed_when: "'Successfully installed' in claude_plugin_install.stdout"
   ignore_errors: yes
 
 - name: Install the skills and the MCP servers with APM
@@ -187,7 +190,8 @@
 
 - name: Register graphify with Claude
   ansible.builtin.command: graphify install
-  changed_when: true
+  register: graphify_claude
+  changed_when: "'already registered' not in graphify_claude.stdout"
   environment:
     PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
 
@@ -231,7 +235,8 @@
   ansible.builtin.command: graphify cursor install
   args:
     chdir: "{{ playbook_dir }}"
-  changed_when: true
+  register: graphify_cursor
+  changed_when: "'already configured' not in graphify_cursor.stdout"
   environment:
     PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
   when: playbook_dir_stat.stat.writeable | default(false)

@@ -226,6 +226,8 @@
     creates: "{{ item.creates | default(omit) }}"
   environment: "{{ command_env }}"
   loop: "{{ commands }}"
+  register: run_command
+  changed_when: "'unchanged' not in run_command.stdout and 'skipped, since' not in run_command.stdout"
 
 - name: Install remote executable
   get_url:
