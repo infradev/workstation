@@ -48,8 +48,7 @@ repositories:
     uris: "https://dl.google.com/linux/chrome/deb/"
     suites: stable
     components: main
-    architectures: amd64
-    only_architecture: x86_64
+    architectures: "{{ deb_arch }}"
     signed_by: "https://dl.google.com/linux/linux_signing_key.pub"
   - name: helm
     uris: "https://packages.buildkite.com/helm-linux/helm-debian/any/"
@@ -133,10 +132,13 @@ packages:
   - xz-utils
   - zip
 
-# Packages that exist for amd64 only and that a host with a screen needs. The role installs them with the tag gui.
+# Packages that a host with a screen needs, for every architecture. The role installs them with the tag gui.
+gui_packages:
+  - google-chrome-stable
+
+# Packages that a host with a screen needs and that exist for amd64 only. The role installs them with the tag gui.
 gui_packages_amd64:
   - awsvpnclient
-  - google-chrome-stable
 
 # Packages that a host with a desktop on Xorg needs, to be reached from another machine. The role installs them with the tag gui.
 desktop_packages:

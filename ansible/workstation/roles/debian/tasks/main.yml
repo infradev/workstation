@@ -104,9 +104,15 @@
     mode: "0644"
   become: true
   tags: [gui]
-  when: ansible_facts['architecture'] == 'x86_64'
 
 - name: Install the packages that need a screen
+  ansible.builtin.apt:
+    name: "{{ gui_packages }}"
+    state: present
+  become: true
+  tags: [gui]
+
+- name: Install the packages that need a screen and exist for amd64 only
   ansible.builtin.apt:
     name: "{{ gui_packages_amd64 }}"
     state: present
