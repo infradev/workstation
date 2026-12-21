@@ -52,10 +52,9 @@ test('each dependency of the APM file is listed once', () => {
   );
 });
 
-test('the ai variable holds only the Claude Code plugins, and each marketplace is pinned to a commit', () => {
+// The pins themselves, and the one marketplace that cannot be pinned, are checked in marketplace-pins.test.mts.
+test('the ai variable holds only the Claude Code plugins', () => {
   assert.deepEqual(Object.keys((ai ?? {}) as Record<string, unknown>).sort(), ['marketplaces', 'plugins']);
-  for (const marketplace of records(get(ai, 'marketplaces')))
-    assert.match(String(marketplace.ref), /^[0-9a-f]{40}$/, `${marketplace.repo} is not pinned to a commit`);
 });
 
 test('the lists that APM replaced are gone from finalize.yml', () => {
