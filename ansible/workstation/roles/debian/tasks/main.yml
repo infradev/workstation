@@ -73,6 +73,8 @@
     allow_downgrade: true
   become: true
 
+- include_tasks: ssh_server.yml
+
 - name: Hold claude-code at its pinned version
   ansible.builtin.dpkg_selections:
     name: claude-code

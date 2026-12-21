@@ -64,6 +64,8 @@ The files of the table are the places to edit. A new Ubuntu release needs its en
 
 On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt and Terramate, tflint with the AWS, Azure and GCP rulesets, terraform-docs, infracost, checkov, tfsec, terrascan, sops) and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). OpenSSH, certbot, Docker CE and its plugins are apt packages. tenv comes from the tofuutils Cloudsmith apt repository at its pinned version. On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud and the desktop apps. On Ubuntu over SSH the extensions install through the remote Cursor CLI once it exists, which the first Remote SSH connect creates. The client extensions stay macOS-only.
 
+On Ubuntu, the Debian role installs `openssh-server` and sets it up in `roles/debian/tasks/ssh_server.yml`: it turns password login off, turns X11 forwarding on for `ssh -X`, and turns Tailscale SSH off, because Tailscale SSH answers on port 22 of the Tailscale address and does not forward X11. It refuses to turn password login off when `~/.ssh/authorized_keys` has no key, and it checks with `sshd -T` that no other file overrides the two settings. Add the public key first, for example with `ssh-copy-id` from the laptop.
+
 ## What the playbook writes
 
 The `base` role writes these under `$HOME`:
