@@ -1,104 +1,83 @@
 # workstation
 
-Ansible playbook that installs one infrastructure toolchain on a Mac and an Ubuntu host. The playbook is the list of tools.
+Ansible playbook that installs one infrastructure toolchain on a Mac and an Ubuntu host. The playbook is the list of tools. The setup documentation is in `docs/workstation.md` of the `software-factory` repository: the order on a new machine, the supported hosts, how each kind of AI part is installed, and the steps that stay manual. This repository holds the roles, the lists and the tests.
 
-This repository has no Dev Container. A repository that took `.devcontainer` from it with `git subtree` holds its own copy.
+## Provision
 
-## Contents
-
-- [Requirements](#requirements)
-- [Provision this machine](#provision-this-machine)
-- [Provision a remote Ubuntu host](#provision-a-remote-ubuntu-host)
-- [Layout](#layout)
-- [What the playbook installs](#what-the-playbook-installs)
-- [Shell, git, and editor](#shell-git-and-editor)
-- [Claude Code plugins](#claude-code-plugins)
-- [Checks](#checks)
-- [Version updates](#version-updates)
-- [Changing the toolchain](#changing-the-toolchain)
-
-## Requirements
-
-| Surface | Needs |
-| --- | --- |
-| macOS | Homebrew, then `brew install ansible`. Apple silicon and Intel are both supported. |
-| Ubuntu host | 24.04 or 26.04, `x86_64` or `aarch64`, with `sudo apt-get install -y ansible-core`. The apt repositories are the list `repositories` in `ansible/workstation/roles/debian/vars/main.yml`. The role stops with a message on any other release or architecture. |
-
-The account that runs the playbook must already be able to `sudo`. The first run has no passwordless sudo yet, so `make run` asks for the sudo password with `--ask-become-pass`. Later runs find the drop-in in `/etc/sudoers.d` and do not ask. Run `make run` in Terminal or iTerm. A window without a terminal cannot show the password prompt.
-
-## Provision this machine
+The account that runs the playbook must be able to `sudo`. The first run has no passwordless sudo yet. Later runs find the drop-in in `/etc/sudoers.d` and do not ask for the password.
 
 ```sh
 cd ansible/workstation
-make install
-make run
+make install   # the community.general collection
+make run       # ansible-playbook -i inventory ansible.yml
 ```
 
-`make install` installs the `community.general` Ansible collection.
+`make run` gathers facts, applies `base`, then `debian` or `macos` from `ansible_os_family`, then `roles/base/tasks/finalize.yml`. Finalize installs the Claude Code plugins, the skills and the MCP server of Cursor (APM), the `gh act` extension, pre-commit and the Krew plugins.
 
-`make run` runs `ansible-playbook -i inventory ansible.yml` on localhost. The playbook gathers facts, applies `base`, then `debian` or `macos` from `ansible_os_family`, then `roles/base/tasks/finalize.yml`. Finalize installs Claude Code plugins, the `gh act` extension, Krew plugins, and on macOS the Cursor marketplaces.
-
-## Provision a remote Ubuntu host
-
-Cloud images usually accept SSH as `ubuntu`. Create the workstation user before the playbook runs:
+A cloud image usually accepts SSH as `ubuntu`. Create the workstation user before the playbook runs:
 
 ```sh
 cd ansible/workstation
 make bootstrap-user HOST=1.2.3.4
 ```
 
-`REMOTE_USER` defaults to `ubuntu`. The command creates `alex` when that account is missing, copies `authorized_keys` from the user you SSH in as, locks the password with `passwd -l`, and writes a `NOPASSWD` sudoers drop-in. Connect with Cursor Remote SSH as `alex@HOST`, clone this repo under that home directory, then run `make install` and `make run` there.
+`REMOTE_USER` defaults to `ubuntu`. The command creates `alex` when that account is missing, copies `authorized_keys` from the user you SSH in as, locks the password with `passwd -l`, and writes a `NOPASSWD` sudoers drop-in. Connect with Cursor Remote SSH as `alex@HOST`, clone this repository under that home directory, then run `make install` and `make run` there.
 
 ## Layout
 
 ```text
-ansible/workstation/     playbook, local inventory, Makefile
-  ansible.yml            base, then debian or macos, then finalize
-  roles/base/            home layout, shell, git, editor, plugins
-  roles/debian/          apt repos, packages, GitHub binaries, tenv
-  roles/macos/           Homebrew formulae, casks, Cursor extensions
-.github/workflows/       workstation and lint
-.pre-commit-config.yaml  lint and fix hooks
+ansible/workstation/     the playbook, the local inventory and the Makefile
+  roles/base/            home layout, shell, git, editor, Claude Code, Cursor and APM
+  roles/debian/          apt repositories, packages, GitHub binaries, tenv
+  roles/macos/           Homebrew formulae and casks, Cursor extensions
+.github/                 the workstation and lint workflows
+tests/                   TypeScript checks of the lists, the templates and this map
+README.md                this map
+package.json, pnpm-lock.yaml, tsconfig.json, tsconfig.base.json, biome.json   type check, lint and test scripts
 renovate.json            Saturday version updates
-tests/                   TypeScript tests (`*.test.mts`) and `verify-provision.mts`
-package.json             type check, lint and test scripts (pnpm, Node.js of `.node-version`)
+requirements.yml         the Ansible collections
+.pre-commit-config.yaml, .markdownlint.yaml, .yamllint.yaml, .ansible-lint, .editorconfig, .gitignore   lint hooks and editor settings
+.actrc, .node-version    the runner image of act and the Node.js version
 ```
 
-## What the playbook installs
+## Lists
 
-Role vars are the lists. The playbook and `tests/verify-provision.mts` read them, so a pin changed only in the README would be wrong. Edit the file in this table.
+The role variables are the lists. The playbook and `tests/verify-provision.mts` read them, so a pin that changes only in this README would be wrong. Edit the file, not the README. `tests/readme.test.mts` fails when a list is missing here.
 
-| Concern | File |
-| --- | --- |
-| Home directories, shell templates, git repos to clone, editor settings, Claude marketplaces and plugins, Krew plugins | `ansible/workstation/roles/base/vars/main.yml` |
-| Ubuntu packages, apt repositories, `.deb` downloads, GitHub release binaries, pipx packages, tenv installs, `tool_versions` | `ansible/workstation/roles/debian/vars/main.yml` |
-| Homebrew formulae, casks, and macOS-only editor extensions | `ansible/workstation/roles/macos/vars/main.yml` |
+| Concern | Lists | File |
+| --- | --- | --- |
+| Home folders, files and templates, lines of `.bashrc`, repositories to clone | `directories`, `files`, `bashrc_includes`, `git_repos`, `repos` | `roles/base/vars/main.yml` |
+| Editor settings and extensions for every OS | `vscode` | `roles/base/vars/main.yml` |
+| User settings of Claude Code and Cursor | `claude_user_settings`, `claude_statusline`, `cursor_cli_settings` | `roles/base/vars/main.yml` |
+| Claude Code plugins: marketplaces pinned to a commit, and plugin ids | `ai` | `roles/base/vars/main.yml` |
+| Skills and the Cursor MCP server: the APM version, and the old skill folders that the first run removes | `apm`, `replaced_skill_folders` | `roles/base/vars/main.yml` |
+| The APM file and its lock file | | `roles/base/files/apm.yml`, `roles/base/files/apm.lock.yaml` |
+| Krew plugins and `npx` tools | `krew_plugins`, `npx_versions` | `roles/base/vars/main.yml` |
+| Ubuntu releases and architectures that the role supports, apt repositories, packages | `supported_ubuntu_majors`, `supported_architectures`, `repositories`, `packages` | `roles/debian/vars/main.yml` |
+| Ubuntu downloads and installs: `.deb` files, GitHub release binaries and tarballs, npm and pipx packages, tflint rulesets, pinned versions | `remote_packages`, `remote_executables`, `archives`, `npm_packages`, `pipx_packages`, `tflint_plugins`, `tool_versions` | `roles/debian/vars/main.yml` |
+| Homebrew formulae and casks, macOS-only editor extensions, macOS pins | `homebrew`, `homebrew_cask`, `client_extensions`, `macos_tool_versions` | `roles/macos/vars/main.yml` |
 
-On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt, and Terramate; tflint plus the AWS, Azure, and GCP rulesets; terraform-docs, infracost, checkov, tfsec, terrascan, sops), and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). tenv comes from the tofuutils Cloudsmith apt repo at the version in `tool_versions.tenv`. Finalize installs pre-commit with `uv` on macOS and Ubuntu, then runs `pre-commit install` when this repository still has a `.git` directory and `.git/hooks` is writable.
+The files of the table are the places to edit. A new Ubuntu release needs its entry in the list of supported releases and in the codename map of `ansible/workstation/ansible.yml`. The git identity is in the `git_config` tasks of `roles/base/tasks/main.yml`.
 
-On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud, and the desktop apps in `homebrew_cask`. Cursor extensions are `vscode.extensions.common` plus `client_extensions`. The Debian host does not run `cursor --install-extension`.
+On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt and Terramate, tflint with the AWS, Azure and GCP rulesets, terraform-docs, infracost, checkov, tfsec, terrascan, sops) and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). OpenSSH, certbot, Docker CE and its plugins are apt packages. tenv comes from the tofuutils Cloudsmith apt repository at its pinned version. On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud and the desktop apps. The Debian host does not run `cursor --install-extension`.
 
-OpenSSH, certbot, Docker CE and its plugins are in `packages` of the Debian role.
-
-Krew plugins (`ctx`, `get-all`, `ns`, `resource-capacity`) install in finalize, after the OS role.
-
-## Shell, git, and editor
+## What the playbook writes
 
 The `base` role writes these under `$HOME`:
 
-- `.bash_profile` and `.bash_aliases`, both sourced from `.bashrc`
-- `.config/direnv/direnvrc` and `projects/.envrc.example`
-- `home.code-workspace`, with folders `.` and `projects` and the settings block for the current OS. Open that file in Cursor, locally or over Remote SSH, for one workspace over the home directory and `~/projects`.
-- `.claude/CLAUDE.md` with `force: false`. A later tool may append to it; a second playbook run leaves the file in place.
+- `.bash_profile` and `.bash_aliases`, both sourced from `.bashrc`.
+- `.config/direnv/direnvrc` and `projects/.envrc.example`.
+- `home.code-workspace`, with the folders `.` and `projects` and the settings block of the current OS. Open it in Cursor, locally or over Remote SSH, for one workspace over the home folder and `~/projects`.
+- `.claude/CLAUDE.md`, with `force: false`. A later tool may append to it, and a second run leaves the file in place.
 - On macOS, `.cursor/rules/workstation.mdc` with `alwaysApply: true` and the same instructions. Cursor loads that file.
 
-Git commits use `Alexandre Souza` / `alexandre@infradev.com.br`. The base role writes that into `~/.gitconfig`. The role also sets `core.editor` to `vim` and clones `https://github.com/infradev/workstation.git` into `~/projects/infradev/repos/workstation` (`update: no`, errors ignored). The playbook does not clone the private `software-factory` repo: make that one clone by hand after the GitHub login (`docs/workstation.md` of `software-factory`).
+Git commits use `Alexandre Souza` and `alexandre@infradev.com.br`, written into `~/.gitconfig`. The role also sets `core.editor` to `vim` and clones this repository into `~/projects/infradev/repos/workstation` (no update, errors ignored). It does not clone `software-factory`, which is private: make that clone by hand after the GitHub login.
 
-Finalize in the base role turns off agent signatures in the user config. `~/.claude/settings.json` gets `includeCoAuthoredBy` set to false. `~/.cursor/cli-config.json` gets `attributeCommitsToAgent` and `attributePRsToAgent` set to false. Other keys in those files stay.
+Finalize turns off agent signatures. `~/.claude/settings.json` gets `includeCoAuthoredBy` set to false, and `~/.cursor/cli-config.json` gets `attributeCommitsToAgent` and `attributePRsToAgent` set to false. Other keys in those files stay. The playbook cannot turn off attribution in the Cursor IDE: open Cursor Settings, then Source Control, then Attribution, and turn off Commit Attribution (the switch for "Mark Agent commits as 'Made with Cursor'") and PR Attribution. The playbook prints this reminder.
 
-The playbook cannot turn off attribution in the Cursor IDE. Open Cursor Settings, then Source Control, then Attribution. Turn off Commit Attribution and PR Attribution. Commit Attribution is the switch described as Mark Agent commits as 'Made with Cursor'. The playbook prints this reminder on the console.
+After it registers each marketplace at its commit and installs each plugin, finalize copies `caveman-statusline.sh` into `~/.claude/hooks/` and `ponytail-statusline.sh` into `~/.claude/`, and sets `statusLine` in `~/.claude/settings.json` when both scripts exist. It runs `npx apex-skills` at its pinned version. Those tasks ignore errors, so a missing `claude` login does not fail the rest of the run.
 
-These variables are set in `.bash_profile`:
+`.bash_profile` sets these variables:
 
 | Variable | Value |
 | --- | --- |
@@ -107,73 +86,35 @@ These variables are set in `.bash_profile`:
 | `TF_PLUGIN_CACHE_DIR` | `~/.terraform.d/plugin-cache` |
 | `TENV_GITHUB_TOKEN` | Optional. The Debian role forwards it into `tenv` when it is set. An empty value leaves tenv on unauthenticated GitHub lookups. |
 
-## Claude Code plugins
-
-The full setup documentation for Cursor, Claude Code and their plugins, MCP servers, agents and skills lives in the `software-factory` repository, in `docs/workstation.md`. This repository holds the Ansible roles and the lists.
-
-`roles/base/tasks/finalize.yml` registers every repo in `ai.marketplaces` and installs every id in `ai.plugins` (`roles/base/vars/main.yml`). It also adds or updates `anthropics/claude-plugins-official` before the official plugin installs. On macOS the same marketplace repos are registered with `cursor-agent`. Those tasks ignore errors, so a missing `claude` login does not fail the rest of the run.
-
-Add a plugin by appending the marketplace repo (skip this for `claude-plugins-official`) and the `plugin@marketplace` id, then run the playbook again. The marketplace key is the `name` in that repo's `.claude-plugin/marketplace.json`, which can differ from the GitHub repo name.
-
-After those installs, finalize copies `caveman-statusline.sh` into `~/.claude/hooks/` and `ponytail-statusline.sh` into `~/.claude/`. It sets `statusLine` in `~/.claude/settings.json` when both scripts exist. Other keys in that file stay.
-
-Skills that ship as a `SKILL.md` directory, with no marketplace manifest, are `ai.manual_skills` in `roles/base/vars/main.yml`. Finalize clones each one into `~/.claude/skills/` (a sparse checkout when `subpath` is set), links that directory into `~/.cursor/skills/`, and runs `npx apex-skills` at the version in `npx_versions.apex_skills`. A skill directory that already exists is left in place.
-
 ## Checks
 
-`.github/workflows/workstation.yml` runs on push, pull request, and `workflow_dispatch`. The two jobs start together.
+`.github/workflows/workstation.yml` runs on push, pull request and `workflow_dispatch`. Its two jobs start together.
 
 | Job | What it runs |
 | --- | --- |
 | `ansible` | `ansible-playbook --syntax-check`, `--list-tasks`, and `tests/json-merge.test.mts` with Ansible required |
-| `settings` | `pnpm run typecheck`, `pnpm run lint` (Biome), and `pnpm test` |
+| `settings` | `pnpm run typecheck`, `pnpm run lint` (Biome) and `pnpm test` |
 
-The tests are TypeScript that Node.js runs itself (`.mts`). Install the dependencies with `pnpm install`, then run all tests with `pnpm test`, or one file with `node --test tests/ansible-vars.test.mts`. `ansible-vars.test.mts` checks the lists, the pins and the Renovate rules, `aws-vpn-connect.test.mts` tests the wrapper with a stand-in client, `json-merge.test.mts` runs `json_merge.yml` on temporary files (it is skipped when Ansible is missing, and fails in CI), and `direnv-layout.test.mts` and `ssh-agent.test.mts` run the matching parts of the templates.
+The tests are TypeScript that Node.js runs itself. Install the dependencies with `pnpm install`, then run all tests with `pnpm test`, or one file with `node --test tests/ansible-vars.test.mts`. `ansible-vars.test.mts` checks the lists, the pins and the Renovate rules. `apm.test.mts` checks the APM file, its lock file and the tasks that run it. `readme.test.mts` checks this README. `aws-vpn-connect.test.mts` tests the wrapper with a stand-in client. `json-merge.test.mts` runs `json_merge.yml` on temporary files (it is skipped when Ansible is missing, and fails in CI). `direnv-layout.test.mts` and `ssh-agent.test.mts` run the matching parts of the templates.
 
-`pnpm run verify-provision` checks packages, pinned binaries, Krew plugins, and the tenv-managed tools on a provisioned machine. No job of the CI runs it. It needs the Node.js of the playbook on `PATH` (24.12 or later), and `gh extension list` needs a login, so run it with `GH_TOKEN` set.
+`pnpm run verify-provision` checks packages, pinned binaries, Krew plugins and the tenv-managed tools on a provisioned machine. No job of the CI runs it. It needs the Node.js of the playbook on `PATH` (24.12 or later), and `gh extension list` needs a login, so run it with `GH_TOKEN` set.
 
-`.github/workflows/lint.yml` runs on push, pull request, and `workflow_dispatch`. It runs the hooks in `.pre-commit-config.yaml`.
-
-Run the same checks from this repository:
+`.github/workflows/lint.yml` runs on push, pull request and `workflow_dispatch`, and runs the hooks of `.pre-commit-config.yaml`. Run them from this repository:
 
 ```sh
 pre-commit run --all-files
+pre-commit run shellcheck --all-files      # one hook
+pre-commit run --files path/to/file        # the files that you name
 ```
 
-Run one hook, or only the files you name:
+`pre-commit install` wires the hooks to `git commit`. Finalize does that when this repository has a `.git` folder and `.git/hooks` is writable. If `pre-commit` is not on `PATH`, run `uv tool install pre-commit`.
 
-```sh
-pre-commit run shellcheck --all-files
-pre-commit run --files path/to/file
-```
-
-`pre-commit install` wires those checks to `git commit`. Finalize does that when this repository still has a `.git` directory and `.git/hooks` is writable. If `pre-commit` is not on `PATH`, run `uv tool install pre-commit`.
-
-Run the same workflow locally with [act](https://github.com/nektos/act). `.actrc` selects the runner image:
+Run the same workflows locally with [act](https://github.com/nektos/act). `.actrc` selects the runner image. No job uses a secret. On GitHub the jobs check out the repository. Under act the workspace is already mounted, and those jobs skip `actions/checkout` (`env.ACT != 'true'`).
 
 ```sh
 gh act
 ```
 
-No job of the workflow uses a secret.
-
-On GitHub the jobs check out the repo. Under act the workspace is already mounted, and those jobs skip `actions/checkout` (`env.ACT != 'true'`).
-
 ## Version updates
 
-Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the npm pins of `package.json`, `.node-version`, `tool_versions`, and `npx_versions`. The `# renovate:` comment above each pin names the release. Do not delete those comments. Renovate turns on GitHub auto-merge. The pull request merges after the required checks pass. Allow auto-merge in the repository settings, and mark the `workstation` and `lint` jobs as required checks. Install the Renovate GitHub App on this repository before that schedule does anything.
-
-## Changing the toolchain
-
-| Change | Edit |
-| --- | --- |
-| Ubuntu package or pinned binary | `roles/debian/vars/main.yml` (`packages`, `remote_executables`, `remote_packages`, `tool_versions`) |
-| Apt repository | `roles/debian/vars/main.yml` (`repositories`) |
-| A new Ubuntu release | `supported_ubuntu_majors` in `roles/debian/vars/main.yml` and the codename map in `ansible.yml` |
-| macOS formula, cask, or client extension | `roles/macos/vars/main.yml` |
-| Shared editor extension or setting | `roles/base/vars/main.yml` (`vscode`) |
-| Claude marketplace or plugin | `roles/base/vars/main.yml` (`ai.marketplaces`, `ai.plugins`) |
-| Manual-install skill | `roles/base/vars/main.yml` (`ai.manual_skills`) |
-| Krew plugin | `roles/base/vars/main.yml` (`krew_plugins`) |
-| npx tool | `roles/base/vars/main.yml` (`npx_versions`) |
-| Git identity | the `git_config` tasks in `roles/base/tasks/main.yml` |
+Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the npm pins of `package.json`, `.node-version`, the pinned tool versions, the `npx` versions and the APM version. The `# renovate:` comment above each pin names the release. Do not delete those comments. A person reviews each npm and pypi bump. Renovate turns on GitHub auto-merge for the others, and a pull request merges after the required checks pass. Allow auto-merge in the repository settings, mark the `workstation` and `lint` jobs as required checks, and install the Renovate GitHub App on this repository before that schedule does anything.

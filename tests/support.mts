@@ -18,6 +18,7 @@ export const FINALIZE = join(ANSIBLE, 'roles/base/tasks/finalize.yml');
 export const APM_YML = join(ANSIBLE, 'roles/base/files/apm.yml');
 export const APM_LOCK = join(ANSIBLE, 'roles/base/files/apm.lock.yaml');
 export const APM_TASKS = join(ANSIBLE, 'roles/base/tasks/apm_install.yml');
+export const README = join(ROOT, 'README.md');
 export const MACOS_VARS = join(ANSIBLE, 'roles/macos/vars/main.yml');
 export const BASH_PROFILE = join(ANSIBLE, 'roles/base/templates/bash_profile.j2');
 export const DIRENVRC = join(ANSIBLE, 'roles/base/templates/direnvrc.j2');
