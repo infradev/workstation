@@ -56,7 +56,7 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Skills and the Cursor MCP server: the APM version, and the replaced skill folders that the first run removes | `apm`, `replaced_skill_folders` | `roles/base/vars/main.yml` |
 | The APM file and its lock file | the two files are the lists | `roles/base/files/apm.yml`, `roles/base/files/apm.lock.yaml` |
 | Krew plugins and `npx` tools | `krew_plugins`, `npx_versions` | `roles/base/vars/main.yml` |
-| Ubuntu releases and architectures that the role supports, apt repositories, packages, the packages for a host with a screen (Chrome, the AWS VPN client, xrdp), and the desktops that xrdp can serve | `supported_ubuntu_majors`, `supported_architectures`, `repositories`, `packages`, `desktop_packages`, `remote_desktop_sessions` | `roles/debian/vars/main.yml` |
+| Ubuntu releases and architectures that the role supports, apt repositories, packages, the packages for a host with a screen (apt packages and `.deb` files, with the architectures that their publisher builds for) | `supported_ubuntu_majors`, `supported_architectures`, `repositories`, `packages`, `desktop_packages` | `roles/debian/vars/main.yml` |
 | Ubuntu downloads and installs: `.deb` files, GitHub release binaries and tarballs, npm and pipx packages, tflint rulesets, pinned versions | `remote_packages`, `remote_executables`, `archives`, `npm_packages`, `pipx_packages`, `tflint_plugins`, `tool_versions` | `roles/debian/vars/main.yml` |
 | Homebrew formulae and casks, macOS-only editor extensions, macOS pins | `homebrew`, `homebrew_cask`, `client_extensions`, `macos_tool_versions` | `roles/macos/vars/main.yml` |
 
@@ -66,7 +66,7 @@ On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, G
 
 On Ubuntu, the Debian role installs `tailscale` from the repository of Tailscale. The login is one manual step, `sudo tailscale up`, which prints a link for the account of the owner. The role also installs `openssh-server` and sets it up in `roles/debian/tasks/ssh_server.yml`: it turns password login off, turns X11 forwarding on for `ssh -X`, and turns Tailscale SSH off, because Tailscale SSH answers on port 22 of the Tailscale address and does not forward X11. It refuses to turn password login off when `~/.ssh/authorized_keys` has no key, and it checks with `sshd -T` that no other file overrides the two settings. Add the public key first, for example with `ssh-copy-id` from the laptop.
 
-Where a desktop on Xorg is installed (Cinnamon, MATE or Xfce), the Debian role also sets up xrdp. It keeps its default port, 3389 on every interface, so an RDP client connects to `<host>:3389` through Tailscale, and the host's LAN reaches it too. A host with no such desktop, or with GNOME on Wayland only, gets no xrdp.
+RustDesk reaches the desktop of a host from another machine: the Debian role installs the `.deb` of the pinned release, and the macOS role installs the cask. It shares the live desktop of the user, so the host needs a logged-in graphical session, and the permanent password is a manual step (`sudo rustdesk --password`), because it is a secret.
 
 ## What the playbook writes
 

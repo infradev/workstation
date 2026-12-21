@@ -71,6 +71,7 @@ homebrew_cask:
   - grok-build-app
   - iterm2
   - multipass
+  - rustdesk
   - session-manager-plugin
   - slack
   - stats
