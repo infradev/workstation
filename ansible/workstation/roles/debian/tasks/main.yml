@@ -84,14 +84,6 @@
   loop: "{{ packages | select('search', '^[a-z0-9.+-]+=') | list }}"
   become: true
 
-- name: Install the AWS Client VPN client
-  ansible.builtin.apt:
-    name: awsvpnclient
-    state: present
-  become: true
-  tags: [gui]
-  when: ansible_facts['architecture'] == 'x86_64'
-
 - name: Install the shell wrapper of the AWS Client VPN client
   ansible.builtin.copy:
     src: aws-vpn-connect
@@ -114,9 +106,9 @@
   tags: [gui]
   when: ansible_facts['architecture'] == 'x86_64'
 
-- name: Install Google Chrome
+- name: Install the packages that need a screen
   ansible.builtin.apt:
-    name: google-chrome-stable
+    name: "{{ gui_packages_amd64 }}"
     state: present
   become: true
   tags: [gui]
