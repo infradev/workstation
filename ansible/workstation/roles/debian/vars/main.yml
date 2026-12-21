@@ -53,6 +53,12 @@ repositories:
     uris: "https://pkgs.k8s.io/core:/stable:/v1.35/deb/"
     suites: "/"
     signed_by: "https://pkgs.k8s.io/core:/stable:/v1.35/deb/Release.key"
+  - name: tailscale
+    uris: "https://pkgs.tailscale.com/stable/ubuntu"
+    suites: "{{ ubuntu_codename }}"
+    components: main
+    architectures: "{{ deb_arch }}"
+    signed_by: "https://pkgs.tailscale.com/stable/ubuntu/{{ ubuntu_codename }}.noarmor.gpg"
   - name: tenv
     uris: "https://dl.cloudsmith.io/public/tofuutils/tenv/deb/ubuntu"
     suites: "{{ ubuntu_codename }}"
@@ -109,6 +115,7 @@ packages:
   - python3-venv
   - socat
   - software-properties-common
+  - tailscale
   - telnet
   - "tenv={{ tool_versions.tenv }}"
   - tmux

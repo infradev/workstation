@@ -1,7 +1,7 @@
 // The SSH server of a Debian or Ubuntu host: X11 forwarding, keys only, and Tailscale SSH off.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEBIAN_TASKS, get, read, records, SSH_SERVER_TASKS, SSHD_DROPIN, yamlOf } from './support.mts';
+import { DEBIAN_TASKS, DEBIAN_VARS, get, read, records, SSH_SERVER_TASKS, SSHD_DROPIN, strings, yamlOf } from './support.mts';
 
 const tasks = records(yamlOf(SSH_SERVER_TASKS));
 const named = (text: RegExp) => tasks.findIndex((task) => text.test(String(task.name)));
@@ -47,4 +47,13 @@ test('Tailscale SSH is turned off only when it is on', () => {
   assert.match(String(off.when), /rc == 0/);
   assert.equal(off['ansible.builtin.command'], 'tailscale set --ssh=false');
   assert.match(String(off.when), /RunSSH.*true/);
+});
+
+test('Tailscale comes from its own repository, for the codename of the host', () => {
+  const vars = yamlOf(DEBIAN_VARS);
+  const repository = records(get(vars, 'repositories')).find((item) => item.name === 'tailscale');
+  assert.equal(repository?.uris, 'https://pkgs.tailscale.com/stable/ubuntu');
+  assert.equal(repository?.suites, '{{ ubuntu_codename }}');
+  assert.equal(repository?.signed_by, 'https://pkgs.tailscale.com/stable/ubuntu/{{ ubuntu_codename }}.noarmor.gpg');
+  assert.ok(strings(get(vars, 'packages')).includes('tailscale'));
 });
