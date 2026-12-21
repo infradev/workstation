@@ -138,6 +138,20 @@ gui_packages_amd64:
   - awsvpnclient
   - google-chrome-stable
 
+# Packages that a host with a desktop on Xorg needs, to be reached from another machine. The role installs them with the tag gui.
+desktop_packages:
+  - xrdp
+
+# The desktops on Xorg that xrdp can serve: the binary that tells that the desktop is installed, and the command that starts its session.
+# The first one that is installed is used.
+remote_desktop_sessions:
+  - binary: /usr/bin/cinnamon-session
+    command: cinnamon-session
+  - binary: /usr/bin/mate-session
+    command: mate-session
+  - binary: /usr/bin/startxfce4
+    command: startxfce4
+
 # Architecture fragments. Templated when the download lists below are used.
 deb_arch: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 gnu_arch: "{{ 'x86_64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"

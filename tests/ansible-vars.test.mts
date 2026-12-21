@@ -51,6 +51,7 @@ test('every list that the playbook reads is sorted', () => {
     remote_executables: executables,
     packages,
     gui_packages_amd64: strings(get(debian, 'gui_packages_amd64')),
+    desktop_packages: strings(get(debian, 'desktop_packages')),
     krew_plugins: strings(get(base, 'krew_plugins')),
     'ai.marketplaces': records(get(base, 'ai', 'marketplaces')).map((item) => String(item.repo)),
     'ai.plugins': strings(get(base, 'ai', 'plugins')),

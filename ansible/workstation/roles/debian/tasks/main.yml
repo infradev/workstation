@@ -114,6 +114,74 @@
   tags: [gui]
   when: ansible_facts['architecture'] == 'x86_64'
 
+# xrdp serves a desktop on Xorg. The role knows the session binary of a few of them and uses the first one that is installed. A host with no
+# such desktop (a server, or Ubuntu with GNOME on Wayland only) gets no xrdp. Its login needs the certificate key of the host. xrdp listens on
+# port 3389 of every interface, so an RDP client reaches it at <host>:3389 through Tailscale.
+- name: Look for the desktops that xrdp can serve
+  ansible.builtin.stat:
+    path: "{{ item.binary }}"
+  loop: "{{ remote_desktop_sessions }}"
+  register: remote_desktops
+  tags: [gui]
+
+- name: Pick the session of the first desktop that is installed
+  ansible.builtin.set_fact:
+    remote_session_command: "{{ remote_desktops.results | selectattr('stat.exists') | map(attribute='item.command') | first | default('') }}"
+  tags: [gui]
+
+- name: Say that no desktop on Xorg is installed
+  ansible.builtin.debug:
+    msg: >-
+      xrdp is not set up: no desktop on Xorg that this role knows (Cinnamon, MATE, Xfce) is installed. On Ubuntu with GNOME on Wayland only,
+      use gnome-remote-desktop instead.
+  tags: [gui]
+  when: remote_session_command | length == 0
+
+- name: Install the packages of a desktop
+  ansible.builtin.apt:
+    name: "{{ desktop_packages }}"
+    state: present
+  become: true
+  tags: [gui]
+  when: remote_session_command | length > 0
+
+- name: Let xrdp read the certificate key of the host
+  ansible.builtin.user:
+    name: xrdp
+    groups: ssl-cert
+    append: true
+  become: true
+  register: xrdp_group
+  tags: [gui]
+  when: remote_session_command | length > 0
+
+- name: Start the session of the desktop in a remote session
+  ansible.builtin.copy:
+    dest: "{{ local_home }}/.xsession"
+    content: |
+      {{ remote_session_command }}
+    mode: "0644"
+    force: false
+  tags: [gui]
+  when: remote_session_command | length > 0
+
+- name: Start xrdp at boot
+  ansible.builtin.service:
+    name: xrdp
+    state: started
+    enabled: true
+  become: true
+  tags: [gui]
+  when: remote_session_command | length > 0
+
+- name: Restart xrdp when it joined the group
+  ansible.builtin.service:
+    name: xrdp
+    state: restarted
+  become: true
+  tags: [gui]
+  when: remote_session_command | length > 0 and xrdp_group.changed
+
 - name: Install remote packages
   apt:
     deb: "{{ item }}"
