@@ -308,13 +308,14 @@ ai:
   # Claude Code plugins, all by the native command. APM installs a plugin as a native plugin under a marketplace whose name and path
   # come from the home folder, so its lock file cannot be replayed on another machine. The reasons and the tests are in docs/workstation.md
   # of the software-factory repository. The skills and the Cursor MCP server are in files/apm.yml.
-  # Each marketplace is pinned to a commit: claude plugin marketplace add <repo>#<ref>.
+  # Each marketplace is pinned to a commit, except the official one: claude plugin marketplace add <repo>#<ref>.
   marketplaces:
     - repo: akin-ozer/cc-devops-skills
       ref: "276af751e659315aaf56d3ad13d7c26f4e72e28a"
-    # The official marketplace.
+    # The official marketplace. Claude Code refuses to pin it to a commit (the name is reserved for marketplaces that follow a branch or tag, and
+    # this repository has no tag), so it follows main.
     - repo: anthropics/claude-plugins-official
-      ref: "c9308d8f85c0dd11919e9c9620743e5246980241"
+      ref: main
     # Required by ~/.claude/CLAUDE.md for the structure of a reply. Marketplace key unconfirmed.
     - repo: ayghri/i-have-adhd
       ref: "658a9d0ff51e087300d864d8fa3569426337f997"

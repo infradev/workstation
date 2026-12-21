@@ -68,7 +68,7 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Home folders, files and templates, lines of `.bashrc`, repositories to clone | `directories`, `files`, `bashrc_includes`, `git_repos`, `repos` | `roles/base/vars/main.yml` |
 | Editor settings and extensions for every OS | `vscode` | `roles/base/vars/main.yml` |
 | User settings of Claude Code and Cursor | `claude_user_settings`, `claude_statusline`, `cursor_cli_settings` | `roles/base/vars/main.yml` |
-| Claude Code plugins: marketplaces pinned to a commit, and plugin ids | `ai` | `roles/base/vars/main.yml` |
+| Claude Code plugins: marketplaces pinned to a commit (the official one follows `main`, because Claude Code cannot pin it), and plugin ids | `ai` | `roles/base/vars/main.yml` |
 | The steps that only a person can do | `manual_steps` | `roles/base/vars/main.yml` |
 | Skills and the Cursor MCP server: the APM version, and the replaced skill folders that the first run removes | `apm`, `replaced_skill_folders` | `roles/base/vars/main.yml` |
 | The APM file and its lock file | the two files are the lists | `roles/base/files/apm.yml`, `roles/base/files/apm.lock.yaml` |
