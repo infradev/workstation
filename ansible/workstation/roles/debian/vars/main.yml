@@ -300,16 +300,22 @@ npm_packages:
   - name: pnpm
     version: "{{ tool_versions.pnpm }}"
 
+# Each command either has a creates path or prints `unchanged` when it did nothing, so that the task reports the change that a run made.
+# The AWS CLI has no pin: the command installs the latest version, and says unchanged when the version is the same. The root of tenv is
+# ~/.local/share/tenv (TENV_ROOT of the shell profile).
 commands:
-  - cmd: cd "$(mktemp -d)" && curl "https://awscli.amazonaws.com/awscli-exe-linux-{{ ansible_facts['architecture'] }}.zip" -o "awscliv2.zip" && unzip -u awscliv2.zip && sudo ./aws/install --update
+  - cmd: before=$(aws --version 2>&1 || true); cd "$(mktemp -d)" && curl "https://awscli.amazonaws.com/awscli-exe-linux-{{ ansible_facts['architecture'] }}.zip" -o "awscliv2.zip" && unzip -u awscliv2.zip && sudo ./aws/install --update >/dev/null && { [ "$before" != "$(aws --version 2>&1)" ] || echo unchanged; }
   - cmd: "{{ local_home }}/.local/krew-install/krew-linux_{{ deb_arch }} install krew"
     creates: "{{ local_home }}/.krew/bin/kubectl-krew"
   - cmd: "tenv terraform install {{ tool_versions.terraform }}"
-  - cmd: "tenv terraform use {{ tool_versions.terraform }}"
+    creates: "{{ local_home }}/.local/share/tenv/Terraform/{{ tool_versions.terraform }}"
+  - cmd: "grep -qx {{ tool_versions.terraform }} {{ local_home }}/.local/share/tenv/Terraform/version 2>/dev/null && echo unchanged || tenv terraform use {{ tool_versions.terraform }}"
   - cmd: "tenv terragrunt install {{ tool_versions.terragrunt }}"
-  - cmd: "tenv terragrunt use {{ tool_versions.terragrunt }}"
+    creates: "{{ local_home }}/.local/share/tenv/Terragrunt/{{ tool_versions.terragrunt }}"
+  - cmd: "grep -qx {{ tool_versions.terragrunt }} {{ local_home }}/.local/share/tenv/Terragrunt/version 2>/dev/null && echo unchanged || tenv terragrunt use {{ tool_versions.terragrunt }}"
   - cmd: "tenv terramate install {{ tool_versions.terramate }}"
-  - cmd: "tenv terramate use {{ tool_versions.terramate }}"
+    creates: "{{ local_home }}/.local/share/tenv/Terramate/{{ tool_versions.terramate }}"
+  - cmd: "grep -qx {{ tool_versions.terramate }} {{ local_home }}/.local/share/tenv/Terramate/version 2>/dev/null && echo unchanged || tenv terramate use {{ tool_versions.terramate }}"
 
 # Tool version pins. TERRATEST_VERSION is not here: Terratest is a Go library,
 # and the golang package is already in the apt list.
