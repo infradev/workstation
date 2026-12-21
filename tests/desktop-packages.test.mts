@@ -21,24 +21,22 @@ test('the packages of a host with a screen are one list, and each item says wher
   const items = records(get(vars, 'desktop_packages'));
   assert.deepEqual(
     items.map((item) => item.name),
-    ['awsvpnclient', 'claude-desktop', 'cursor', 'dbeaver-ce', 'google-chrome-stable', 'rustdesk', 'slack-desktop', 'zoom'],
+    ['awsvpnclient', 'claude-desktop', 'cursor', 'dbeaver-ce', 'google-chrome-stable', 'rustdesk', 'slack-desktop'],
   );
   const by = (name: string) => items.find((item) => item.name === name) ?? {};
   // Publishers that build for amd64 only.
-  for (const name of ['awsvpnclient', 'slack-desktop', 'zoom'])
-    assert.equal(by(name).only_architecture, 'x86_64', `${name} has no arm64 build`);
+  for (const name of ['awsvpnclient', 'slack-desktop']) assert.equal(by(name).only_architecture, 'x86_64', `${name} has no arm64 build`);
   for (const name of ['claude-desktop', 'cursor', 'dbeaver-ce', 'google-chrome-stable', 'rustdesk'])
     assert.equal(by(name).only_architecture, undefined, `${name} is built for every architecture`);
-  // A package that has no apt repository is a .deb at a URL. RustDesk is pinned in tool_versions, Zoom has only a latest link.
+  // A package that has no apt repository is a .deb at a URL. RustDesk is pinned in tool_versions.
   assert.deepEqual(
     items.filter((item) => item.deb).map((item) => item.name),
-    ['rustdesk', 'zoom'],
+    ['rustdesk'],
   );
   assert.match(
     String(by('rustdesk').deb),
     /^https:\/\/github\.com\/rustdesk\/rustdesk\/releases\/download\/\{\{ tool_versions\.rustdesk \}\}\/rustdesk-\{\{ tool_versions\.rustdesk \}\}-\{\{ rustdesk_arch \}\}\.deb$/,
   );
-  assert.equal(by('zoom').deb, 'https://zoom.us/client/latest/zoom_amd64.deb');
   for (const old of ['gui_packages', 'gui_packages_amd64']) assert.equal(get(vars, old), undefined, `${old} is part of desktop_packages`);
 });
 

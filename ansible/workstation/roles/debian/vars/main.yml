@@ -170,9 +170,6 @@ desktop_packages:
     deb: "https://github.com/rustdesk/rustdesk/releases/download/{{ tool_versions.rustdesk }}/rustdesk-{{ tool_versions.rustdesk }}-{{ rustdesk_arch }}.deb"
   - name: slack-desktop
     only_architecture: x86_64
-  - name: zoom
-    deb: "https://zoom.us/client/latest/zoom_amd64.deb"
-    only_architecture: x86_64
 
 # Architecture fragments. Templated when the download lists below are used.
 deb_arch: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
