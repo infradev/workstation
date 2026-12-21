@@ -297,7 +297,7 @@ cursor_cli_settings:
 # APM (Microsoft Agent Package Manager) installs the skills and the MCP servers of files/apm.yml. It runs from uv at an exact version.
 apm:
   # renovate: datasource=pypi depName=apm-cli
-  version: "0.41.0"
+  version: "1.0.0"
 
 # Skill folders that the old clone tasks created under another name than the one that APM uses. The first APM run on a machine removes them.
 replaced_skill_folders:

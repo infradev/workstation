@@ -44,15 +44,22 @@ repositories:
     components: main
     architectures: "{{ deb_arch }}"
     signed_by: "https://cli.github.com/packages/githubcli-archive-keyring.gpg"
+  - name: google-chrome
+    uris: "https://dl.google.com/linux/chrome/deb/"
+    suites: stable
+    components: main
+    architectures: amd64
+    only_architecture: x86_64
+    signed_by: "https://dl.google.com/linux/linux_signing_key.pub"
   - name: helm
     uris: "https://packages.buildkite.com/helm-linux/helm-debian/any/"
     suites: any
     components: main
     signed_by: "https://packages.buildkite.com/helm-linux/helm-debian/gpgkey"
   - name: k8s
-    uris: "https://pkgs.k8s.io/core:/stable:/v1.35/deb/"
+    uris: "https://pkgs.k8s.io/core:/stable:/v1.38/deb/"
     suites: "/"
-    signed_by: "https://pkgs.k8s.io/core:/stable:/v1.35/deb/Release.key"
+    signed_by: "https://pkgs.k8s.io/core:/stable:/v1.38/deb/Release.key"
   - name: tailscale
     uris: "https://pkgs.tailscale.com/stable/ubuntu"
     suites: "{{ ubuntu_codename }}"
@@ -269,26 +276,26 @@ commands:
 # and the golang package is already in the apt list.
 tool_versions:
   # renovate: datasource=github-releases depName=argoproj/argo-cd extractVersion=^v(?<version>.+)$
-  argocd: "3.6.1"
+  argocd: "3.6.7"
   # renovate: datasource=github-releases depName=kubernetes-sigs/aws-iam-authenticator extractVersion=^v(?<version>.+)$
-  aws_iam_authenticator: "0.7.24"
+  aws_iam_authenticator: "0.7.25"
   # renovate: datasource=pypi depName=checkov
-  checkov: "3.4.3"
+  checkov: "3.4.15"
   # The one version that the factory tests (`tested` in plugins/software-factory/tools/core.yaml of
   # infradev/software-factory). It is bumped by hand with that file, and apt holds it.
-  claude_code: "2.1.331-1"
+  claude_code: "2.1.352-1"
   # renovate: datasource=github-releases depName=gitleaks/gitleaks extractVersion=^v(?<version>.+)$
   gitleaks: "8.30.1"
   # renovate: datasource=gitlab-releases depName=gitlab-org/cli registryUrl=https://gitlab.com extractVersion=^v(?<version>.+)$
-  glab: "1.128.0"
+  glab: "1.140.0"
   # renovate: datasource=github-releases depName=hadolint/hadolint extractVersion=^v(?<version>.+)$
-  hadolint: "2.15.1"
+  hadolint: "2.17.0"
   # renovate: datasource=github-releases depName=helmfile/helmfile extractVersion=^v(?<version>.+)$
-  helmfile: "1.8.3"
+  helmfile: "1.9.0"
   # renovate: datasource=github-releases depName=infracost/infracost extractVersion=^v(?<version>.+)$
-  infracost: "0.10.47"
+  infracost: "0.10.54"
   # renovate: datasource=github-releases depName=derailed/k9s extractVersion=^v(?<version>.+)$
-  k9s: "0.51.0"
+  k9s: "0.60.0"
   # renovate: datasource=github-releases depName=kubernetes-sigs/kind extractVersion=^v(?<version>.+)$
   kind: "0.33.0"
   # renovate: datasource=github-releases depName=kubernetes-sigs/krew extractVersion=^v(?<version>.+)$
@@ -300,19 +307,19 @@ tool_versions:
   # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/v(?<version>.+)$
   kustomize: "5.8.3"
   # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
-  mise: "2026.11.3"
+  mise: "2026.12.14"
   # renovate: datasource=node-version depName=node
-  node: "26.15.0"
+  node: "26.15.1"
   # renovate: datasource=github-releases depName=nvm-sh/nvm extractVersion=^v(?<version>.+)$
-  nvm: "0.41.0"
+  nvm: "0.42.0"
   # renovate: datasource=github-releases depName=google/osv-scanner extractVersion=^v(?<version>.+)$
-  osv_scanner: "2.7.1"
+  osv_scanner: "2.8.0"
   # renovate: datasource=npm depName=@playwright/cli
-  playwright_cli: "0.1.25"
+  playwright_cli: "0.1.27"
   # renovate: datasource=npm depName=pnpm
-  pnpm: "10.30.3"
+  pnpm: "12.30.1"
   # renovate: datasource=github-releases depName=rtk-ai/rtk extractVersion=^v(?<version>.+)$
-  rtk: "1.1.0"
+  rtk: "1.4.0"
   # renovate: datasource=github-releases depName=koalaman/shellcheck extractVersion=^v(?<version>.+)$
   shellcheck: "0.12.0"
   # renovate: datasource=github-releases depName=mvdan/sh extractVersion=^v(?<version>.+)$
@@ -322,19 +329,19 @@ tool_versions:
   # renovate: datasource=github-releases depName=stern/stern extractVersion=^v(?<version>.+)$
   stern: "1.35.0"
   # renovate: datasource=github-releases depName=tofuutils/tenv extractVersion=^v(?<version>.+)$
-  tenv: "4.15.1"
+  tenv: "4.16.9"
   # renovate: datasource=github-releases depName=hashicorp/terraform extractVersion=^v(?<version>.+)$
-  terraform: "1.17.1"
+  terraform: "1.17.3"
   # renovate: datasource=github-releases depName=terraform-docs/terraform-docs extractVersion=^v(?<version>.+)$
-  terraform_docs: "0.24.0"
+  terraform_docs: "0.25.1"
   # renovate: datasource=github-releases depName=gruntwork-io/terragrunt extractVersion=^v(?<version>.+)$
-  terragrunt: "1.2.1"
+  terragrunt: "1.2.4"
   # renovate: datasource=github-releases depName=terramate-io/terramate extractVersion=^v(?<version>.+)$
-  terramate: "0.17.3"
+  terramate: "0.17.4"
   # renovate: datasource=github-releases depName=tenable/terrascan extractVersion=^v(?<version>.+)$
   terrascan: "1.19.9"
   # renovate: datasource=github-releases depName=terraform-linters/tflint extractVersion=^v(?<version>.+)$
-  tflint: "0.65.0"
+  tflint: "0.66.0"
   # renovate: datasource=github-releases depName=terraform-linters/tflint-ruleset-aws extractVersion=^v(?<version>.+)$
   tflint_aws_ruleset: "0.50.0"
   # renovate: datasource=github-releases depName=terraform-linters/tflint-ruleset-azurerm extractVersion=^v(?<version>.+)$
@@ -344,8 +351,8 @@ tool_versions:
   # renovate: datasource=github-releases depName=aquasecurity/tfsec extractVersion=^v(?<version>.+)$
   tfsec: "1.28.14"
   # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.+)$
-  trivy: "0.76.2"
+  trivy: "0.77.0"
   # renovate: datasource=github-releases depName=astral-sh/uv
-  uv: "0.13.7"
+  uv: "0.14.0"
   # renovate: datasource=github-releases depName=mikefarah/yq extractVersion=^v(?<version>.+)$
-  yq: "4.54.2"
+  yq: "4.55.1"

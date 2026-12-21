@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.41.0
+apm_version: 1.0.0
 manifest_targets:
 - claude
 - cursor
@@ -1898,7 +1898,7 @@ dependencies:
   materialization_repo_url: ComposioHQ/composio
   name: composio
   host: github.com
-  resolved_commit: 0fea7044017d8295d8d25c3c144c17c3fe80f94b
+  resolved_commit: 6f333e3d67e715e1a7d30db18c7d914a78818aa8
   version: unknown
   virtual_path: skills/composio
   is_virtual: true
