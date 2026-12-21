@@ -1,0 +1,91 @@
+# APM installs the skills and the MCP servers that files/apm.yml lists, for Claude Code and for Cursor. The lock file decides every commit:
+# the playbook runs `apm install --frozen`, never a plain install.
+# executables is the first key that APM reads. It grants nothing, so a hook or an MCP command of a package does not deploy until a grant
+# (apm approve) is committed in files/apm.yml.
+# APM_NON_INTERACTIVE and CI keep APM from asking a question. The fingerprint lists the files that a replay must not change.
+- name: Set the environment and the fingerprint command of the APM tasks
+  ansible.builtin.set_fact:
+    apm_env:
+      HOME: "{{ local_home }}"
+      APM_NON_INTERACTIVE: "1"
+      CI: "1"
+      PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
+    apm_fingerprint: >-
+      find "{{ local_home }}/.apm" "{{ local_home }}/.agents/skills" "{{ local_home }}/.claude/skills" "{{ local_home }}/.cursor/mcp.json" -type f -not -name '.apm-lifecycle.lock' -print0
+      2>/dev/null | sort -z | xargs -0 cksum
+
+- name: Install APM at its pinned version
+  ansible.builtin.command: "uv tool install apm-cli=={{ apm.version }}"
+  register: apm_tool
+  changed_when: "'Installed' in (apm_tool.stdout ~ apm_tool.stderr)"
+  environment: "{{ apm_env }}"
+
+- name: Create the APM user folder
+  ansible.builtin.file:
+    path: "{{ local_home }}/.apm"
+    state: directory
+    mode: "0755"
+
+# APM does not deploy over a folder that it does not own, and the old clone tasks created such folders. The first run on a machine removes
+# them, with the links of Cursor. A machine that has the lock file has run APM, so this step is skipped there.
+- name: Check whether APM ran on this machine before
+  ansible.builtin.stat:
+    path: "{{ local_home }}/.apm/apm.lock.yaml"
+  register: apm_lock_before
+
+- name: Remove the skill folders and links that the old clone tasks created
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ stale_skill_paths }}"
+  vars:
+    deployed: >-
+      {{ (lookup('ansible.builtin.file', 'apm.lock.yaml') | from_yaml).dependencies | map(attribute='deployed_files') | flatten
+      | select('match', '^[.]claude/skills/[^/]+$') | map('regex_replace', '^[.]claude/skills/', '') | list }}
+    names: "{{ deployed + replaced_skill_folders }}"
+    stale_skill_paths: "{{ (names | map('regex_replace', '^', local_home ~ '/.claude/skills/') | list) + (names | map('regex_replace', '^', local_home ~ '/.cursor/skills/') | list) }}"
+  when: not apm_lock_before.stat.exists
+
+- name: Write the APM file, with its executables grants
+  ansible.builtin.copy:
+    src: apm.yml
+    dest: "{{ local_home }}/.apm/apm.yml"
+    mode: "0644"
+
+- name: Write the APM lock file
+  ansible.builtin.copy:
+    src: apm.lock.yaml
+    dest: "{{ local_home }}/.apm/apm.lock.yaml"
+    mode: "0644"
+
+- name: Install the APM dependencies from the lock file
+  ansible.builtin.command: apm install --global --frozen
+  register: apm_install
+  changed_when: "'No changes' not in apm_install.stdout"
+  environment: "{{ apm_env }}"
+
+# The first frozen run after an install can rewrite one receipt file. The second run is the check.
+- name: Fingerprint the APM files and the skills before the second replay
+  ansible.builtin.shell: "set -o pipefail; {{ apm_fingerprint }}"
+  args:
+    executable: /bin/bash
+  register: apm_before
+  changed_when: false
+
+- name: Replay the lock file a second time
+  ansible.builtin.command: apm install --global --frozen
+  register: apm_replay
+  changed_when: false
+  environment: "{{ apm_env }}"
+
+- name: Fingerprint the APM files and the skills after the second replay
+  ansible.builtin.shell: "set -o pipefail; {{ apm_fingerprint }}"
+  args:
+    executable: /bin/bash
+  register: apm_after
+  changed_when: false
+
+- name: The second replay changed nothing
+  ansible.builtin.assert:
+    that: apm_before.stdout == apm_after.stdout
+    fail_msg: The second run of apm install --frozen changed the files. The lock file and the installed files differ.

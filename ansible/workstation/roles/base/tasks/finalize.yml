@@ -80,22 +80,43 @@
   ansible.builtin.command: git config --global --add safe.directory "{{ local_home }}/.claude/*"
   when: (local_home ~ '/.claude/*') not in (git_safe_directories.stdout_lines | default([]))
 
-- name: Add Claude Code plugin marketplaces
-  ansible.builtin.command: "claude plugin marketplace add {{ item }}"
-  loop: "{{ ai.marketplaces }}"
-  changed_when: true
-  ignore_errors: yes
-
-- name: Seed the built-in Claude plugins marketplace
-  ansible.builtin.shell: claude plugin marketplace add anthropics/claude-plugins-official || claude plugin marketplace update claude-plugins-official
-  changed_when: false
+# A marketplace that is declared at one commit cannot be added at another, so a changed pin starts with a remove.
+- name: Read the Claude Code plugin marketplaces that are known
+  ansible.builtin.slurp:
+    src: "{{ local_home }}/.claude/plugins/known_marketplaces.json"
+  register: claude_marketplaces_file
   failed_when: false
+
+- name: Remove a Claude Code plugin marketplace whose pinned commit changed
+  ansible.builtin.command: "claude plugin marketplace remove {{ item.key }}"
+  # e30= is the base64 of {}, the value when the file does not exist yet.
+  loop: "{{ (claude_marketplaces_file.content | default('e30=') | b64decode | from_json) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  vars:
+    pinned_refs: "{{ ai.marketplaces | selectattr('repo', 'equalto', item.value.source.repo | default('')) | map(attribute='ref') | list }}"
+  when:
+    - pinned_refs | length > 0
+    - item.value.source.ref | default('') not in pinned_refs
+  changed_when: true
+
+- name: Add the Claude Code plugin marketplaces at their pinned commits
+  ansible.builtin.command: "claude plugin marketplace add {{ item.repo }}#{{ item.ref }}"
+  loop: "{{ ai.marketplaces }}"
+  loop_control:
+    label: "{{ item.repo }}"
+  register: claude_marketplace_add
+  changed_when: "'Successfully added' in claude_marketplace_add.stdout"
+  ignore_errors: yes
 
 - name: Install Claude Code plugins
   ansible.builtin.command: "claude plugin install {{ item }}"
   loop: "{{ ai.plugins }}"
   changed_when: true
   ignore_errors: yes
+
+- name: Install the skills and the MCP servers with APM
+  ansible.builtin.include_tasks: apm_install.yml
 
 - name: Ensure the Claude hooks directory exists
   ansible.builtin.file:
@@ -130,31 +151,6 @@
       statusLine: "{{ claude_statusline }}"
   when: statusline_sources.results | selectattr('stat.exists') | list | length == 2
 
-- name: Clone manual Claude skills
-  ansible.builtin.git:
-    repo: "https://github.com/{{ item.repo }}.git"
-    dest: "{{ local_home }}/.claude/skills/{{ item.name }}"
-    depth: 1
-    single_branch: true
-    update: true
-  loop: "{{ ai.manual_skills | rejectattr('subpath', 'defined') | list }}"
-  ignore_errors: yes
-
-- name: Clone manual Claude skill folders
-  ansible.builtin.shell: |
-    set -euo pipefail
-    tmp="$(mktemp -d)"
-    git clone --depth 1 --filter=blob:none --sparse "https://github.com/{{ item.repo }}.git" "$tmp"
-    git -C "$tmp" sparse-checkout set "{{ item.subpath }}"
-    rm -rf "{{ local_home }}/.claude/skills/{{ item.name }}"
-    mv "$tmp/{{ item.subpath }}" "{{ local_home }}/.claude/skills/{{ item.name }}"
-    rm -rf "$tmp"
-  args:
-    executable: /bin/bash
-    creates: "{{ local_home }}/.claude/skills/{{ item.name }}"
-  loop: "{{ ai.manual_skills | selectattr('subpath', 'defined') | list }}"
-  ignore_errors: yes
-
 - name: Install apex-skills
   ansible.builtin.shell: |
     set -euo pipefail
@@ -185,15 +181,6 @@
   vars:
     merge_file: "{{ local_home }}/.cursor/cli-config.json"
     merge_values: "{{ cursor_cli_settings }}"
-
-- name: Link manual skills into Cursor
-  ansible.builtin.file:
-    src: "{{ local_home }}/.claude/skills/{{ item.name }}"
-    dest: "{{ local_home }}/.cursor/skills/{{ item.name }}"
-    state: link
-    force: true
-  loop: "{{ ai.manual_skills }}"
-  ignore_errors: yes
 
 # Mac: macos role runs `cursor --install-extension` (local app).
 # SSH Linux: install into the remote server via the Cursor remote CLI once it exists
@@ -233,52 +220,6 @@
   environment:
     PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
   when: playbook_dir_stat.stat.writeable | default(false)
-
-- name: Add Cursor plugin marketplaces
-  ansible.builtin.command: "cursor-agent plugin marketplace add https://github.com/{{ item }}.git"
-  loop: "{{ ai.marketplaces + ['anthropics/claude-plugins-official'] }}"
-  environment:
-    PATH: "/opt/homebrew/bin:/usr/local/bin:{{ local_home }}/.local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
-  register: cursor_marketplace
-  changed_when: cursor_marketplace.rc == 0
-  failed_when: >-
-    cursor_marketplace.rc != 0
-    and 'already' not in ((cursor_marketplace.stderr | default('')) ~ (cursor_marketplace.stdout | default('')))
-    and 'Authentication required' not in ((cursor_marketplace.stderr | default('')) ~ (cursor_marketplace.stdout | default('')))
-  when: ansible_facts['os_family'] == 'Darwin'
-
-- name: Cursor CLI login is required
-  ansible.builtin.fail:
-    msg: |
-      cursor-agent is not logged in, so no Cursor marketplace was added.
-      Run: NO_OPEN_BROWSER=1 cursor-agent login
-      Open the printed URL. If the page stays on Loading, add www so it starts with https://www.cursor.com/loginDeepControl. cursor.com without www does not finish rendering.
-      Leave the terminal running until login succeeds, then run this playbook again.
-  when:
-    - ansible_facts['os_family'] == 'Darwin'
-    - cursor_marketplace.results | default([]) | map(attribute='stderr', default='') | select('search', 'Authentication required') | list | length > 0
-
-- name: Ensure the Cursor MCP config file exists
-  ansible.builtin.copy:
-    dest: "{{ local_home }}/.cursor/mcp.json"
-    content: "{}\n"
-    force: false
-    mode: "0600"
-
-- name: Read the Cursor MCP config
-  ansible.builtin.slurp:
-    src: "{{ local_home }}/.cursor/mcp.json"
-  register: cursor_mcp_file
-
-- name: Merge MCP servers into the Cursor MCP config
-  ansible.builtin.copy:
-    dest: "{{ local_home }}/.cursor/mcp.json"
-    mode: "0600"
-    content: "{{ cursor_mcp | to_nice_json(indent=2, sort_keys=False) }}\n"
-  vars:
-    cursor_mcp_current: "{{ cursor_mcp_file.content | b64decode | from_json }}"
-    cursor_mcp: "{{ cursor_mcp_current | combine({'mcpServers': (cursor_mcp_current.mcpServers | default({})) | combine(ai.cursor_mcp_servers)}) }}"
-  when: cursor_mcp != cursor_mcp_current
 
 - name: Cursor IDE attribution is a manual setting
   ansible.builtin.debug:
