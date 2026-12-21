@@ -25,10 +25,32 @@
   with_items: "{{ user_groups }}"
   become: true
 
+# Ansible runs this play from the Python modules that it loaded at the start. An upgrade of ansible-core while the play runs replaces the files, and
+# a later task imports a new file against an old module and fails. So the upgrade leaves the packages of Ansible out, and they are released after it.
+- name: Look for the installed packages
+  ansible.builtin.package_facts:
+    manager: apt
+
+- name: Hold the packages of Ansible during the upgrade
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: [ansible, ansible-core]
+  register: ansible_hold
+  become: true
+  when: item in ansible_facts.packages
+
 - name: Update all packages to the latest version
   apt:
     update_cache: yes
     upgrade: yes
+  become: true
+
+- name: Let the packages of Ansible upgrade again
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: install
+  loop: "{{ ansible_hold.results | selectattr('changed') | map(attribute='item') | list }}"
   become: true
 
 # deb822_repository needs python3-debian. install_python_debian was only
