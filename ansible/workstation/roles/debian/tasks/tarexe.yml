@@ -12,12 +12,14 @@
         state: directory
         prefix: "ansible-bin-{{ item.name }}-"
       register: archive_dir
+      changed_when: false
 
     - name: Unpack tarball
       ansible.builtin.unarchive:
         src: "{{ item.url }}"
         dest: "{{ archive_dir.path }}"
         remote_src: true
+      changed_when: false
 
     - name: Install binaries from tarball
       ansible.builtin.copy:
@@ -34,4 +36,5 @@
       ansible.builtin.file:
         path: "{{ archive_dir.path }}"
         state: absent
+      changed_when: false
       when: archive_dir.path is defined

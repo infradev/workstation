@@ -23,6 +23,8 @@
   file:
     path: "{{ local_home }}/{{ item.path }}"
     state: touch
+    modification_time: preserve
+    access_time: preserve
   loop: "{{ files }}"
   when:
     - item.template is not defined
