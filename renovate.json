@@ -36,6 +36,14 @@
       "platformAutomerge": false
     },
     {
+      "description": "APM runs on every workstation, so a person reviews each bump.",
+      "matchDatasources": [
+        "pypi"
+      ],
+      "automerge": false,
+      "platformAutomerge": false
+    },
+    {
       "description": "Only a patch update merges on its own. A minor or major update waits for a person.",
       "matchUpdateTypes": [
         "minor",

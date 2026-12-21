@@ -6,7 +6,6 @@ directories:
   # Cursor user rules apply on the Mac client only.
   - path: .cursor/rules
     os_family: Darwin
-  - .cursor/skills
   - .krew
   - .kube
   - .local/bin
@@ -300,10 +299,15 @@ apm:
   # renovate: datasource=pypi depName=apm-cli
   version: "0.41.0"
 
+# Skill folders that the old clone tasks created under another name than the one that APM uses. The first APM run on a machine removes them.
+replaced_skill_folders:
+  - eks-operation-review
+  - eks-upgrade-check
+
 ai:
   # Claude Code plugins, all by the native command. APM installs a plugin as a native plugin under a marketplace whose name and path
-  # come from the home folder, so its lock file cannot be replayed on another machine (docs/workstation.md of the software-factory repository). The skills and the Cursor
-  # MCP server are in files/apm.yml.
+  # come from the home folder, so its lock file cannot be replayed on another machine. The reasons and the tests are in docs/workstation.md
+  # of the software-factory repository. The skills and the Cursor MCP server are in files/apm.yml.
   # Each marketplace is pinned to a commit: claude plugin marketplace add <repo>#<ref>.
   marketplaces:
     - repo: akin-ozer/cc-devops-skills
@@ -320,7 +324,7 @@ ai:
     # Authenticates with OAuth on first use, no API key.
     - repo: ComposioHQ/composio-plugin-cc
       ref: "4d8e5dc754984bd9aa57e043bac9558f3b039f59"
-    # The skill asd-ste100, as a plugin: the repository has a plugin manifest, so APM would install it as a native plugin, and the lock file of a native plugin cannot be replayed on another machine.
+    # The skill asd-ste100, as a plugin. Its repository has a plugin manifest, so APM would install it as a native plugin.
     - repo: danyuchn/asd-ste100-skill
       ref: "d0840dcf1696a499e86b80a1f49af674b53f419c"
     # Personal style. Marketplace key unconfirmed.

@@ -89,12 +89,15 @@
 
 - name: Remove a Claude Code plugin marketplace whose pinned commit changed
   ansible.builtin.command: "claude plugin marketplace remove {{ item.key }}"
+  # e30= is the base64 of {}, the value when the file does not exist yet.
   loop: "{{ (claude_marketplaces_file.content | default('e30=') | b64decode | from_json) | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
-  when: >-
-    item.value.source.repo | default('') in (ai.marketplaces | map(attribute='repo') | list)
-    and item.value.source.ref | default('') not in (ai.marketplaces | selectattr('repo', 'equalto', item.value.source.repo) | map(attribute='ref') | list)
+  vars:
+    pinned_refs: "{{ ai.marketplaces | selectattr('repo', 'equalto', item.value.source.repo | default('')) | map(attribute='ref') | list }}"
+  when:
+    - pinned_refs | length > 0
+    - item.value.source.ref | default('') not in pinned_refs
   changed_when: true
 
 - name: Add the Claude Code plugin marketplaces at their pinned commits
