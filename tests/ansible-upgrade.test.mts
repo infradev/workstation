@@ -19,5 +19,9 @@ test('the packages of Ansible are held during the upgrade of all packages, and r
   assert.equal(get(tasks[hold], 'ansible.builtin.dpkg_selections', 'selection'), 'hold');
   assert.match(String(tasks[hold]?.when), /item in ansible_facts\.packages/, 'a host with Ansible from pip has no such package');
   assert.equal(get(tasks[release], 'ansible.builtin.dpkg_selections', 'selection'), 'install');
-  assert.match(String(tasks[release]?.loop), /selectattr\('changed'\)/, 'release only what this run held');
+  assert.match(
+    String(tasks[release]?.loop),
+    /selectattr\('before', 'ne', 'hold'\)/,
+    'release only what this run held: the hold itself reports no change',
+  );
 });

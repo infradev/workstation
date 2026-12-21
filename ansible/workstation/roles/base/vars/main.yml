@@ -41,6 +41,7 @@ files:
   - path: .claude/CLAUDE.md
     template: CLAUDE.md.j2
     mode: "0644"
+    force: false
   - path: .config/direnv/direnvrc
     template: direnvrc.j2
     mode: "0644"

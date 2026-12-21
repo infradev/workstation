@@ -47,6 +47,7 @@
     selection: hold
   loop: [ansible, ansible-core]
   register: ansible_hold
+  changed_when: false
   become: true
   when: item in ansible_facts.packages
 
@@ -60,7 +61,8 @@
   ansible.builtin.dpkg_selections:
     name: "{{ item }}"
     selection: install
-  loop: "{{ ansible_hold.results | selectattr('changed') | map(attribute='item') | list }}"
+  loop: "{{ ansible_hold.results | selectattr('before', 'defined') | selectattr('before', 'ne', 'hold') | map(attribute='item') | list }}"
+  changed_when: false
   become: true
 
 # deb822_repository needs python3-debian. install_python_debian was only

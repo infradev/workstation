@@ -20,7 +20,7 @@
   ansible.builtin.command: gh extension install nektos/gh-act
   register: gh_act
   when: gh_auth.rc == 0
-  changed_when: gh_act.rc == 0
+  changed_when: "gh_act.rc == 0 and 'already installed' not in (gh_act.stdout ~ gh_act.stderr)"
   failed_when: gh_act.rc != 0 and 'already installed' not in ((gh_act.stderr | default('')) ~ (gh_act.stdout | default('')))
   environment: "{{ {'PATH': '/opt/homebrew/bin:/usr/local/bin:' ~ (ansible_facts['env']['PATH'] | default(''))} | combine({'GH_TOKEN': lookup('env', 'GH_TOKEN')} if lookup('env', 'GH_TOKEN') else {}) }}"
 
@@ -50,8 +50,8 @@
   ansible.builtin.command: "{{ local_home }}/.local/bin/pre-commit install"
   args:
     chdir: "{{ playbook_dir }}/../.."
+    creates: "{{ playbook_dir }}/../../.git/hooks/pre-commit"
   register: pre_commit_hook
-  changed_when: "'already installed' not in pre_commit_hook.stdout"
   when:
     - pre_commit_checkout.results[0].stat.exists
     - pre_commit_checkout.results[1].stat.exists
@@ -177,7 +177,11 @@
       . "${NVM_DIR}/nvm.sh"
     fi
     command -v npx >/dev/null
+    # apex-skills prints no message that tells a new install from a repeat, so the folder of the skills says it.
+    fingerprint() { find "{{ local_home }}/.claude/skills" -type f -print0 2>/dev/null | sort -z | xargs -0 cksum 2>/dev/null | cksum; }
+    before=$(fingerprint)
     npx --yes "apex-skills@{{ npx_versions.apex_skills }}"
+    [ "$before" != "$(fingerprint)" ] || echo unchanged
   args:
     executable: /bin/bash
     chdir: "{{ local_home }}/.claude/skills"
@@ -185,7 +189,7 @@
     HOME: "{{ local_home }}"
     PATH: "/opt/homebrew/bin:/usr/local/bin:{{ local_home }}/.local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
   register: apex_skills
-  changed_when: apex_skills.rc == 0
+  changed_when: "apex_skills.rc == 0 and 'unchanged' not in apex_skills.stdout"
   failed_when: false
 
 - name: Register graphify with Claude
