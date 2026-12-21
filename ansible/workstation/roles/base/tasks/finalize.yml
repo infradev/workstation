@@ -126,6 +126,7 @@
 - name: Install Claude Code plugins
   ansible.builtin.command: "claude plugin install {{ item }}"
   loop: "{{ ai.plugins }}"
+  register: claude_plugin_install
   changed_when: true
   ignore_errors: yes
 
@@ -243,6 +244,23 @@
       Open Cursor Settings, then Source Control, then Attribution.
       Turn off Commit Attribution and PR Attribution.
       Commit Attribution is the switch described as Mark Agent commits as 'Made with Cursor'.
+
+# The marketplace and plugin installs use ignore_errors, because one failed plugin must not stop a run. This task says what failed, so that a run
+# does not end "ok" after 33 failed installs.
+- name: Say the Claude Code plugin steps that failed
+  ansible.builtin.debug:
+    msg: |
+      {{ failed_marketplaces | length }} Claude Code marketplace add(s) and {{ failed_plugins | length }} plugin install(s) failed. ignore_errors kept the run going:
+      {% for result in failed_marketplaces %}
+      - marketplace {{ result.item.repo }}: {{ result.stderr_lines | default([]) | first | default('no message') }}
+      {% endfor %}
+      {% for result in failed_plugins %}
+      - plugin {{ result.item }}: {{ result.stderr_lines | default([]) | first | default('no message') }}
+      {% endfor %}
+  vars:
+    failed_marketplaces: "{{ claude_marketplace_add.results | default([]) | selectattr('failed', 'defined') | selectattr('failed') | list }}"
+    failed_plugins: "{{ claude_plugin_install.results | default([]) | selectattr('failed', 'defined') | selectattr('failed') | list }}"
+  when: (failed_marketplaces | length) + (failed_plugins | length) > 0
 
 # The last task, so that a run ends with what is left for a person.
 - name: Steps that only a person can do
