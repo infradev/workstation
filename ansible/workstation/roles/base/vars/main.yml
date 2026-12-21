@@ -295,29 +295,55 @@ cursor_cli_settings:
     attributeCommitsToAgent: false
     attributePRsToAgent: false
 
+# APM (Microsoft Agent Package Manager) installs the skills and the MCP servers of files/apm.yml. It runs from uv at an exact version.
+apm:
+  # renovate: datasource=pypi depName=apm-cli
+  version: "0.41.0"
+
 ai:
+  # Claude Code plugins, all by the native command. APM installs a plugin as a native plugin under a marketplace whose name and path
+  # come from the home folder, so its lock file cannot be replayed on another machine (docs/workstation.md of the software-factory repository). The skills and the Cursor
+  # MCP server are in files/apm.yml.
+  # Each marketplace is pinned to a commit: claude plugin marketplace add <repo>#<ref>.
   marketplaces:
-    - akin-ozer/cc-devops-skills
-    # Tier 3 (personal/style). Marketplace key unconfirmed; best-guess install.
-    - ayghri/i-have-adhd
-    # Already in active use. Required by ~/.claude/CLAUDE.md for Slack messages.
-    - blader/humanizer
-    # Composio plugin (composio). Authenticates with OAuth on first use, no API key.
-    - ComposioHQ/composio-plugin-cc
-    # Tier 3 (personal/style). Marketplace key unconfirmed; best-guess install.
-    - dietrichgebert/ponytail
+    - repo: akin-ozer/cc-devops-skills
+      ref: "276af751e659315aaf56d3ad13d7c26f4e72e28a"
+    # The official marketplace.
+    - repo: anthropics/claude-plugins-official
+      ref: "c9308d8f85c0dd11919e9c9620743e5246980241"
+    # Required by ~/.claude/CLAUDE.md for the structure of a reply. Marketplace key unconfirmed.
+    - repo: ayghri/i-have-adhd
+      ref: "658a9d0ff51e087300d864d8fa3569426337f997"
+    # Required by ~/.claude/CLAUDE.md for Slack messages.
+    - repo: blader/humanizer
+      ref: "772ddef05eaca885ea74a24eb3ff56c96a200a3b"
+    # Authenticates with OAuth on first use, no API key.
+    - repo: ComposioHQ/composio-plugin-cc
+      ref: "4d8e5dc754984bd9aa57e043bac9558f3b039f59"
+    # The skill asd-ste100, as a plugin: the repository has a plugin manifest, so APM would install it as a native plugin, and the lock file of a native plugin cannot be replayed on another machine.
+    - repo: danyuchn/asd-ste100-skill
+      ref: "d0840dcf1696a499e86b80a1f49af674b53f419c"
+    # Personal style. Marketplace key unconfirmed.
+    - repo: dietrichgebert/ponytail
+      ref: "c01848810e995f356b91dfcf5d1d24fa8c5dda67"
     # Off-target for this role (ML-training), requested anyway.
-    - forrestchang/andrej-karpathy-skills
-    # Elephant-Goldfish Model. Marketplace key is egm, not the GitHub repo name.
-    # Claude install id is egm@egm. The Cursor adapter is experimental.
-    - google/elephant-goldfish-model
-    - jfr992/terragrunt-skill
-    # Already in active use (caveman mode).
-    - JuliusBrussee/caveman
-    - LukasNiessen/kubernetes-skill
-    - mattpocock/skills
+    - repo: forrestchang/andrej-karpathy-skills
+      ref: "2c606141936f1eeef17fa3043a72095b4765b9c2"
+    # Elephant-Goldfish Model. The marketplace key is egm, not the GitHub repo name. The Cursor adapter is experimental.
+    - repo: google/elephant-goldfish-model
+      ref: "3eeb6e990fce6b160e68811fb7534247c6a26a80"
+    - repo: jfr992/terragrunt-skill
+      ref: "fbd3336058805051c7197e8de4fd63026e03e8f5"
+    # Caveman mode.
+    - repo: JuliusBrussee/caveman
+      ref: "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97"
+    - repo: LukasNiessen/kubernetes-skill
+      ref: "34f93c1e409156958cc7c410ab1aa88ab512f10f"
+    - repo: mattpocock/skills
+      ref: "6634aff3416b6cd9cc6ac825ab68349096ff35eb"
   plugins:
     - andrej-karpathy-skills@karpathy-skills
+    - asd-ste100@asd-ste100-skill
     - atlassian@claude-plugins-official
     - aws-core@claude-plugins-official
     - browser-use@claude-plugins-official
@@ -359,112 +385,9 @@ ai:
     - security-guidance@claude-plugins-official
     - skill-creator@claude-plugins-official
     - slack@claude-plugins-official
-    - superpowers@claude-plugins-official
     - supabase@claude-plugins-official
+    - superpowers@claude-plugins-official
     - terraform@claude-plugins-official
     - terragrunt-skill@jfr992
     - typescript-lsp@claude-plugins-official
     - vercel@claude-plugins-official
-
-  # Remote MCP servers written to ~/.cursor/mcp.json. Cursor starts the OAuth flow on first use.
-  cursor_mcp_servers:
-    composio:
-      url: https://connect.composio.dev/mcp
-
-  # Bare SKILL.md folders. They have no marketplace manifest, so they are
-  # cloned into ~/.claude/skills/<name>. subpath is a sparse checkout.
-  manual_skills:
-    - name: asd-ste100
-      repo: danyuchn/asd-ste100-skill
-    - name: aws-resilience-modeling
-      repo: aws-samples/sample-aws-resilience-skill
-      subpath: aws-resilience-modeling
-    - name: aws-rma-assessment
-      repo: aws-samples/sample-aws-resilience-skill
-      subpath: aws-rma-assessment
-    - name: cert-manager-troubleshooting
-      repo: foxj77/claude-code-skills
-      subpath: cert-manager-troubleshooting
-    - name: chaos-engineering-on-aws
-      repo: aws-samples/sample-aws-resilience-skill
-      subpath: chaos-engineering-on-aws
-    - name: cjis-reviewer
-      repo: aws-samples/sample-aws-resilience-skill
-      subpath: cjis-reviewer
-    - name: composio
-      repo: ComposioHQ/composio
-      subpath: skills/composio
-    - name: eks-operation-review
-      repo: aws-samples/sample-eks-operation-review-skill
-    - name: eks-resilience-checker
-      repo: aws-samples/sample-aws-resilience-skill
-      subpath: eks-resilience-checker
-    - name: eks-upgrade-check
-      repo: aws-samples/sample-eks-upgrade-skill
-      subpath: .claude/skills/eks-upgrade
-    - name: external-dns-troubleshooting
-      repo: foxj77/claude-code-skills
-      subpath: external-dns-troubleshooting
-    - name: external-secrets-troubleshooting
-      repo: foxj77/claude-code-skills
-      subpath: external-secrets-troubleshooting
-    - name: ferpa-reviewer
-      repo: aws-samples/sample-aws-resilience-skill
-      subpath: ferpa-reviewer
-    - name: flux-gitops-patterns
-      repo: foxj77/claude-code-skills
-      subpath: flux-gitops-patterns
-    - name: flux-operations
-      repo: foxj77/claude-code-skills
-      subpath: flux-operations
-    - name: flux-troubleshooting
-      repo: foxj77/claude-code-skills
-      subpath: flux-troubleshooting
-    - name: grill-with-docs
-      repo: mattpocock/skills
-      subpath: skills/engineering/grill-with-docs
-    - name: helm-chart-development
-      repo: foxj77/claude-code-skills
-      subpath: helm-chart-development
-    - name: helm-chart-maintenance
-      repo: foxj77/claude-code-skills
-      subpath: helm-chart-maintenance
-    - name: helm-chart-review
-      repo: foxj77/claude-code-skills
-      subpath: helm-chart-review
-    - name: helm-chart-testing
-      repo: foxj77/claude-code-skills
-      subpath: helm-chart-testing
-    - name: k8s-continual-improvement
-      repo: foxj77/claude-code-skills
-      subpath: k8s-continual-improvement
-    - name: k8s-dns-troubleshooting
-      repo: foxj77/claude-code-skills
-      subpath: k8s-dns-troubleshooting
-    - name: k8s-namespace-troubleshooting
-      repo: foxj77/claude-code-skills
-      subpath: k8s-namespace-troubleshooting
-    - name: k8s-network-troubleshooting
-      repo: foxj77/claude-code-skills
-      subpath: k8s-network-troubleshooting
-    - name: k8s-platform-operations
-      repo: foxj77/claude-code-skills
-      subpath: k8s-platform-operations
-    - name: k8s-platform-tenancy
-      repo: foxj77/claude-code-skills
-      subpath: k8s-platform-tenancy
-    - name: k8s-security-hardening
-      repo: foxj77/claude-code-skills
-      subpath: k8s-security-hardening
-    - name: k8s-security-redteam
-      repo: foxj77/claude-code-skills
-      subpath: k8s-security-redteam
-    - name: kyverno-troubleshooting
-      repo: foxj77/claude-code-skills
-      subpath: kyverno-troubleshooting
-    - name: security-audit
-      repo: cloudflare/security-audit-skill
-      subpath: skills/security-audit
-    - name: selfhosted-stack-analyzer
-      repo: aws-samples/sample-aws-resilience-skill
-      subpath: selfhosted-stack-analyzer

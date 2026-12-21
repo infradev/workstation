@@ -1,0 +1,49 @@
+name: workstation
+version: 1.0.0
+description: The AI skills and MCP servers of the workstation, installed by APM at user scope
+targets:
+  - claude
+  - cursor
+executables: {}
+dependencies:
+  apm:
+    - aws-samples/sample-aws-resilience-skill/aws-resilience-modeling
+    - aws-samples/sample-aws-resilience-skill/aws-rma-assessment
+    - foxj77/claude-code-skills/cert-manager-troubleshooting
+    - aws-samples/sample-aws-resilience-skill/chaos-engineering-on-aws
+    - aws-samples/sample-aws-resilience-skill/cjis-reviewer
+    - ComposioHQ/composio/skills/composio
+    - aws-samples/sample-eks-operation-review-skill
+    - aws-samples/sample-aws-resilience-skill/eks-resilience-checker
+    - aws-samples/sample-eks-upgrade-skill/.claude/skills/eks-upgrade
+    - foxj77/claude-code-skills/external-dns-troubleshooting
+    - foxj77/claude-code-skills/external-secrets-troubleshooting
+    - aws-samples/sample-aws-resilience-skill/ferpa-reviewer
+    - foxj77/claude-code-skills/flux-gitops-patterns
+    - foxj77/claude-code-skills/flux-operations
+    - foxj77/claude-code-skills/flux-troubleshooting
+    - mattpocock/skills/skills/engineering/grill-with-docs
+    - foxj77/claude-code-skills/helm-chart-development
+    - foxj77/claude-code-skills/helm-chart-maintenance
+    - foxj77/claude-code-skills/helm-chart-review
+    - foxj77/claude-code-skills/helm-chart-testing
+    - foxj77/claude-code-skills/k8s-continual-improvement
+    - foxj77/claude-code-skills/k8s-dns-troubleshooting
+    - foxj77/claude-code-skills/k8s-namespace-troubleshooting
+    - foxj77/claude-code-skills/k8s-network-troubleshooting
+    - foxj77/claude-code-skills/k8s-platform-operations
+    - foxj77/claude-code-skills/k8s-platform-tenancy
+    - foxj77/claude-code-skills/k8s-security-hardening
+    - foxj77/claude-code-skills/k8s-security-redteam
+    - foxj77/claude-code-skills/kyverno-troubleshooting
+    - cloudflare/security-audit-skill/skills/security-audit
+    - aws-samples/sample-aws-resilience-skill/selfhosted-stack-analyzer
+  mcp:
+    - name: composio
+      registry: false
+      transport: http
+      url: https://connect.composio.dev/mcp
+      targets:
+        - cursor
+includes: auto
+scripts: {}

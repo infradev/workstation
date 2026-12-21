@@ -1,0 +1,72 @@
+# APM installs the skills and the MCP servers that files/apm.yml lists, for Claude Code and for Cursor. The lock file decides every commit:
+# the playbook runs `apm install --frozen`, never a plain install.
+# executables is the first key that APM reads. It grants nothing, so a hook or an MCP command of a package does not deploy until a grant
+# (apm approve) is committed in files/apm.yml.
+- name: Install APM at its pinned version
+  ansible.builtin.command: "uv tool install apm-cli=={{ apm.version }}"
+  register: apm_tool
+  changed_when: "'Installed' in (apm_tool.stdout ~ apm_tool.stderr)"
+  environment:
+    PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
+
+- name: Create the APM user folder
+  ansible.builtin.file:
+    path: "{{ local_home }}/.apm"
+    state: directory
+    mode: "0755"
+
+- name: Write the APM file, with its executables grants
+  ansible.builtin.copy:
+    src: apm.yml
+    dest: "{{ local_home }}/.apm/apm.yml"
+    mode: "0644"
+
+- name: Write the APM lock file
+  ansible.builtin.copy:
+    src: apm.lock.yaml
+    dest: "{{ local_home }}/.apm/apm.lock.yaml"
+    mode: "0644"
+
+- name: Install the APM dependencies from the lock file
+  ansible.builtin.command: apm install --global --frozen
+  register: apm_install
+  changed_when: "'No changes' not in apm_install.stdout"
+  environment:
+    HOME: "{{ local_home }}"
+    APM_NON_INTERACTIVE: "1"
+    CI: "1"
+    PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
+
+# The first frozen run after an install can rewrite one receipt file. The second run is the check.
+- name: Fingerprint the APM files and the skills before the second replay
+  ansible.builtin.shell: |
+    set -euo pipefail
+    find "{{ local_home }}/.apm" "{{ local_home }}/.agents/skills" "{{ local_home }}/.cursor/mcp.json" -type f -not -name '.apm-lifecycle.lock' -print0 | sort -z | xargs -0 cksum
+  args:
+    executable: /bin/bash
+  register: apm_before
+  changed_when: false
+
+- name: Replay the lock file a second time
+  ansible.builtin.command: apm install --global --frozen
+  register: apm_replay
+  changed_when: false
+  environment:
+    HOME: "{{ local_home }}"
+    APM_NON_INTERACTIVE: "1"
+    CI: "1"
+    PATH: "{{ local_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
+
+- name: Fingerprint the APM files and the skills after the second replay
+  ansible.builtin.shell: |
+    set -euo pipefail
+    find "{{ local_home }}/.apm" "{{ local_home }}/.agents/skills" "{{ local_home }}/.cursor/mcp.json" -type f -not -name '.apm-lifecycle.lock' -print0 | sort -z | xargs -0 cksum
+  args:
+    executable: /bin/bash
+  register: apm_after
+  changed_when: false
+
+- name: The second replay changed nothing
+  ansible.builtin.assert:
+    that: apm_before.stdout == apm_after.stdout
+    fail_msg: The second run of apm install --frozen changed the files. The lock file and the installed files differ.
