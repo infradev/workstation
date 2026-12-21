@@ -75,10 +75,13 @@
 
 - include_tasks: ssh_server.yml
 
-- name: Hold claude-code at its pinned version
+# A held package is skipped by apt upgrade, so the pin stays between two runs. Install packages may still change a held package: it sets
+# allow_change_held_packages, and a new pin in the vars moves the host.
+- name: Hold the packages that have an exact version
   ansible.builtin.dpkg_selections:
-    name: claude-code
+    name: "{{ item | regex_replace('=.*$', '') }}"
     selection: hold
+  loop: "{{ packages | select('search', '^[a-z0-9.+-]+=') | list }}"
   become: true
 
 - name: Install the AWS Client VPN client
@@ -95,6 +98,27 @@
     dest: "{{ bin_path }}/aws-vpn-connect"
     owner: "{{ user_name }}"
     mode: "0755"
+  tags: [gui]
+  when: ansible_facts['architecture'] == 'x86_64'
+
+# The package would add its own copy of the repository. This file says that the repository is set up, so that apt does not warn about
+# a source that two files configure.
+- name: Tell Chrome that the playbook sets up its apt repository
+  ansible.builtin.copy:
+    dest: /etc/default/google-chrome
+    content: |
+      repo_add_once="true"
+      repo_reenable_on_distupgrade="false"
+    mode: "0644"
+  become: true
+  tags: [gui]
+  when: ansible_facts['architecture'] == 'x86_64'
+
+- name: Install Google Chrome
+  ansible.builtin.apt:
+    name: google-chrome-stable
+    state: present
+  become: true
   tags: [gui]
   when: ansible_facts['architecture'] == 'x86_64'
 

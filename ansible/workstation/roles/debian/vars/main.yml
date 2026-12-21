@@ -44,15 +44,22 @@ repositories:
     components: main
     architectures: "{{ deb_arch }}"
     signed_by: "https://cli.github.com/packages/githubcli-archive-keyring.gpg"
+  - name: google-chrome
+    uris: "https://dl.google.com/linux/chrome/deb/"
+    suites: stable
+    components: main
+    architectures: amd64
+    only_architecture: x86_64
+    signed_by: "https://dl.google.com/linux/linux_signing_key.pub"
   - name: helm
     uris: "https://packages.buildkite.com/helm-linux/helm-debian/any/"
     suites: any
     components: main
     signed_by: "https://packages.buildkite.com/helm-linux/helm-debian/gpgkey"
   - name: k8s
-    uris: "https://pkgs.k8s.io/core:/stable:/v1.35/deb/"
+    uris: "https://pkgs.k8s.io/core:/stable:/v1.38/deb/"
     suites: "/"
-    signed_by: "https://pkgs.k8s.io/core:/stable:/v1.35/deb/Release.key"
+    signed_by: "https://pkgs.k8s.io/core:/stable:/v1.38/deb/Release.key"
   - name: tailscale
     uris: "https://pkgs.tailscale.com/stable/ubuntu"
     suites: "{{ ubuntu_codename }}"
@@ -276,7 +283,7 @@ tool_versions:
   checkov: "3.4.15"
   # The one version that the factory tests (`tested` in plugins/software-factory/tools/core.yaml of
   # infradev/software-factory). It is bumped by hand with that file, and apt holds it.
-  claude_code: "2.1.331-1"
+  claude_code: "2.1.352-1"
   # renovate: datasource=github-releases depName=gitleaks/gitleaks extractVersion=^v(?<version>.+)$
   gitleaks: "8.30.1"
   # renovate: datasource=gitlab-releases depName=gitlab-org/cli registryUrl=https://gitlab.com extractVersion=^v(?<version>.+)$
@@ -300,7 +307,7 @@ tool_versions:
   # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/v(?<version>.+)$
   kustomize: "5.8.3"
   # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
-  mise: "2026.12.12"
+  mise: "2026.12.14"
   # renovate: datasource=node-version depName=node
   node: "26.15.1"
   # renovate: datasource=github-releases depName=nvm-sh/nvm extractVersion=^v(?<version>.+)$

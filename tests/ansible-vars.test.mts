@@ -184,6 +184,15 @@ test('a package with an exact version is pinned, and the task may move a newer h
   );
 });
 
+test('every package with an exact version is held, so that apt upgrade keeps the pin', () => {
+  const hold = records(yamlOf(DEBIAN_TASKS)).find((item) => get(item, 'ansible.builtin.dpkg_selections', 'selection') === 'hold');
+  assert.ok(hold, 'a task must hold the pinned packages');
+  assert.match(String(hold.loop), /packages \| select\('search', '\^\[a-z0-9\.\+-\]\+='\)/);
+  assert.equal(get(hold, 'ansible.builtin.dpkg_selections', 'name'), "{{ item | regex_replace('=.*$', '') }}");
+  const held = packages.filter((item) => /^[a-z0-9.+-]+=/.test(item)).map((item) => item.replace(/=.*$/, ''));
+  assert.deepEqual(held, ['claude-code', 'tenv']);
+});
+
 test('the Node.js of the CI is the Node.js that the playbook installs', () => {
   assert.equal(read(join(ROOT, '.node-version')).trim(), String(get(debian, 'tool_versions', 'node')));
 });
