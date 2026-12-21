@@ -12,6 +12,9 @@ test('the one-line source file of each repository of the role is removed before 
   const add = named(/add apt repositories/i);
   assert.ok(remove >= 0 && add >= 0, 'a task is missing');
   assert.ok(remove < add, 'the files go before the repositories are added');
+  // After a run that stopped on the conflict, the repositories are already added: every task that reads the sources fails until the file is gone.
+  for (const reader of [/installed packages/i, /update all packages/i, /update apt cache/i])
+    assert.ok(remove < named(reader), `the files go before the task that matches ${reader}, which reads the sources`);
   const task = tasks[remove] ?? {};
   assert.equal(get(task, 'ansible.builtin.file', 'path'), '/etc/apt/sources.list.d/{{ item }}.list');
   assert.equal(get(task, 'ansible.builtin.file', 'state'), 'absent');

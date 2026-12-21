@@ -25,6 +25,16 @@
   with_items: "{{ user_groups }}"
   become: true
 
+# An installer that ran by hand (the install script of Tailscale) leaves `<name>.list`, a one-line file with a key of its own. The role adds the
+# same repository as `<name>.sources`, and apt refuses two entries for one source with two keys. After a run that stopped on that conflict, every
+# task that reads the sources fails, so this is the first task of the role that touches apt.
+- name: Remove the one-line source files of the repositories that this role adds
+  ansible.builtin.file:
+    path: "/etc/apt/sources.list.d/{{ item }}.list"
+    state: absent
+  loop: "{{ repositories | map(attribute='name') | list }}"
+  become: true
+
 # Ansible runs this play from the Python modules that it loaded at the start. An upgrade of ansible-core while the play runs replaces the files, and
 # a later task imports a new file against an old module and fails. So the upgrade leaves the packages of Ansible out, and they are released after it.
 - name: Look for the installed packages
@@ -59,15 +69,6 @@
   apt:
     name: python3-debian
     state: present
-  become: true
-
-# An installer that ran by hand (the install script of Tailscale) leaves `<name>.list`, a one-line file with a key of its own. The task below adds
-# the same repository as `<name>.sources`, and apt refuses two entries for one source with two keys.
-- name: Remove the one-line source files of the repositories that this role adds
-  ansible.builtin.file:
-    path: "/etc/apt/sources.list.d/{{ item }}.list"
-    state: absent
-  loop: "{{ repositories | map(attribute='name') | list }}"
   become: true
 
 - name: Add apt repositories

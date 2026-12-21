@@ -32,9 +32,11 @@ Each of these needs an account login or a secret, so the playbook cannot do it. 
 | Step | System | Command | Check | Why a person does it |
 | --- | --- | --- | --- | --- |
 | Tailscale login | Debian | `sudo tailscale up` | tailscale status | the login opens a link for the account of the owner |
+| GitHub login | Debian | `gh auth login` | gh auth status | the gh extension `nektos/gh-act` needs a login, and the login is an account step |
 | RustDesk permanent password | Debian | `sudo rustdesk --password <password>` | another machine connects with the password | the password is a secret |
 | RustDesk direct IP access | Debian | turn on direct IP access in the RustDesk settings | another machine connects with the Tailscale address of the host | it is a setting of the app |
 | Tailscale login | Darwin | open the Tailscale app and sign in | the menu bar icon shows that it is connected | the login opens a link for the account of the owner |
+| GitHub login | Darwin | `gh auth login` | gh auth status | the gh extension `nektos/gh-act` needs a login, and the login is an account step |
 | RustDesk permissions and password | Darwin | open RustDesk, grant the permissions that macOS asks for, and set the permanent password in its settings | another machine connects with the password | macOS asks the user for each permission, and the password is a secret |
 
 The SSH key of the laptop must be in `~/.ssh/authorized_keys` of a Linux host before the first run, for example with `ssh-copy-id`. The playbook refuses to turn password login off without it.

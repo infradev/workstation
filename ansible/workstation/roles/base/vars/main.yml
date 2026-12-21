@@ -403,6 +403,10 @@ manual_steps:
     os_family: Debian
     command: sudo tailscale up
     check: tailscale status
+  - name: GitHub login
+    os_family: Debian
+    command: gh auth login
+    check: gh auth status
   - name: RustDesk permanent password
     os_family: Debian
     command: sudo rustdesk --password <password>
@@ -415,6 +419,10 @@ manual_steps:
     os_family: Darwin
     command: open the Tailscale app and sign in
     check: the menu bar icon shows that it is connected
+  - name: GitHub login
+    os_family: Darwin
+    command: gh auth login
+    check: gh auth status
   - name: RustDesk permissions and password
     os_family: Darwin
     command: open RustDesk, grant the permissions that macOS asks for, and set the permanent password in its settings

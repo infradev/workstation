@@ -15,8 +15,8 @@ test('the list names each step, for the systems where it applies', () => {
     for (const key of ['name', 'command', 'check']) assert.ok(String(step[key] ?? '').length > 0, `${step.name}: ${key}`);
   }
   const by = (family: string) => steps.filter((step) => step.os_family === family).map((step) => step.name);
-  assert.deepEqual(by('Debian'), ['Tailscale login', 'RustDesk permanent password', 'RustDesk direct IP access']);
-  assert.deepEqual(by('Darwin'), ['Tailscale login', 'RustDesk permissions and password']);
+  assert.deepEqual(by('Debian'), ['Tailscale login', 'GitHub login', 'RustDesk permanent password', 'RustDesk direct IP access']);
+  assert.deepEqual(by('Darwin'), ['Tailscale login', 'GitHub login', 'RustDesk permissions and password']);
 });
 
 test('the README has a section for them, and the table names each step with its command and its check', () => {
