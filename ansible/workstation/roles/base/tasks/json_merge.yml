@@ -1,0 +1,28 @@
+---
+
+# Merges a mapping into a JSON settings file and writes the file only when the merge changes it. The caller sets:
+#   merge_file    the path of the file. It is created as an empty object when it is missing.
+#   merge_values  the mapping to merge. Nested mappings merge key by key, and any other value replaces the value in the file.
+#   merge_mode    the mode of the file (default 0600).
+- name: Make sure the JSON file exists
+  ansible.builtin.copy:
+    dest: "{{ merge_file }}"
+    content: "{}\n"
+    force: false
+    mode: "{{ merge_mode | default('0600') }}"
+
+- name: Read the JSON file
+  ansible.builtin.slurp:
+    src: "{{ merge_file }}"
+  register: merge_file_content
+
+- name: Merge the values into the JSON file
+  ansible.builtin.copy:
+    dest: "{{ merge_file }}"
+    mode: "{{ merge_mode | default('0600') }}"
+    content: "{{ merge_result | to_nice_json(indent=2, sort_keys=False) }}\n"
+  vars:
+    merge_text: "{{ merge_file_content.content | b64decode | trim }}"
+    merge_current: "{{ (merge_text | from_json) if merge_text | length > 0 else {} }}"
+    merge_result: "{{ merge_current | combine(merge_values, recursive=true) }}"
+  when: merge_result != merge_current

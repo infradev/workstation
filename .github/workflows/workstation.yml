@@ -29,6 +29,9 @@ jobs:
       - name: List tasks without running them
         working-directory: ansible/workstation
         run: ansible-playbook -i inventory ansible.yml --list-tasks
+      - uses: ./.github/actions/setup
+      - name: Run the settings merge tests with Ansible
+        run: REQUIRE_ANSIBLE=1 node --test tests/json-merge.test.mts
 
   settings:
     runs-on: ubuntu-26.04-arm

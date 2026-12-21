@@ -125,10 +125,10 @@ Skills that ship as a `SKILL.md` directory, with no marketplace manifest, are `a
 
 | Job | What it runs |
 | --- | --- |
-| `ansible` | `ansible-playbook --syntax-check` and `--list-tasks` |
+| `ansible` | `ansible-playbook --syntax-check`, `--list-tasks`, and `tests/json-merge.test.mts` with Ansible required |
 | `settings` | `pnpm run typecheck`, `pnpm run lint` (Biome), and `pnpm test` |
 
-The tests are TypeScript that Node.js runs itself (`.mts`). Install the dependencies with `pnpm install`, then run all tests with `pnpm test`, or one file with `node --test tests/ansible-vars.test.mts`. `ansible-vars.test.mts` checks the lists, the pins and the Renovate rules, `aws-vpn-connect.test.mts` tests the wrapper with a stand-in client, and `direnv-layout.test.mts` and `ssh-agent.test.mts` run the matching parts of the templates.
+The tests are TypeScript that Node.js runs itself (`.mts`). Install the dependencies with `pnpm install`, then run all tests with `pnpm test`, or one file with `node --test tests/ansible-vars.test.mts`. `ansible-vars.test.mts` checks the lists, the pins and the Renovate rules, `aws-vpn-connect.test.mts` tests the wrapper with a stand-in client, `json-merge.test.mts` runs `json_merge.yml` on temporary files (it is skipped when Ansible is missing, and fails in CI), and `direnv-layout.test.mts` and `ssh-agent.test.mts` run the matching parts of the templates.
 
 `pnpm run verify-provision` checks packages, pinned binaries, Krew plugins, and the tenv-managed tools on a provisioned machine. No job of the CI runs it. It needs the Node.js of the playbook on `PATH` (24.12 or later), and `gh extension list` needs a login, so run it with `GH_TOKEN` set.
 
