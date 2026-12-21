@@ -84,14 +84,6 @@
   loop: "{{ packages | select('search', '^[a-z0-9.+-]+=') | list }}"
   become: true
 
-- name: Install the AWS Client VPN client
-  ansible.builtin.apt:
-    name: awsvpnclient
-    state: present
-  become: true
-  tags: [gui]
-  when: ansible_facts['architecture'] == 'x86_64'
-
 - name: Install the shell wrapper of the AWS Client VPN client
   ansible.builtin.copy:
     src: aws-vpn-connect
@@ -112,15 +104,19 @@
     mode: "0644"
   become: true
   tags: [gui]
-  when: ansible_facts['architecture'] == 'x86_64'
 
-- name: Install Google Chrome
+# The packages of a host with a screen. A package comes from an apt repository (name) or from a .deb at a URL (deb).
+- name: Install the packages of a desktop
   ansible.builtin.apt:
-    name: google-chrome-stable
+    name: "{{ item.name if item.deb is not defined else omit }}"
+    deb: "{{ item.deb | default(omit) }}"
     state: present
+  loop: "{{ desktop_packages }}"
+  loop_control:
+    label: "{{ item.name }}"
   become: true
   tags: [gui]
-  when: ansible_facts['architecture'] == 'x86_64'
+  when: (item.only_architecture | default(ansible_facts['architecture'])) == ansible_facts['architecture']
 
 - name: Install remote packages
   apt:

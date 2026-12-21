@@ -71,12 +71,12 @@ homebrew_cask:
   - grok-build-app
   - iterm2
   - multipass
+  - rustdesk
   - session-manager-plugin
   - slack
   - stats
   - tailscale-app
   - xquartz
-  - zoom
 
 client_extensions:
   - ms-vscode-remote.remote-containers

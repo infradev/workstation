@@ -27,6 +27,23 @@ repositories:
     suites: stable
     components: main
     signed_by: "https://downloads.claude.ai/keys/claude-code.asc"
+  - name: claude-desktop
+    uris: "https://downloads.claude.ai/claude-desktop/apt/stable"
+    suites: stable
+    components: main
+    architectures: "{{ deb_arch }}"
+    signed_by: "https://downloads.claude.ai/claude-desktop/key.asc"
+  - name: cursor
+    uris: "https://downloads.cursor.com/aptrepo"
+    suites: stable
+    components: main
+    architectures: "{{ deb_arch }}"
+    signed_by: "https://downloads.cursor.com/keys/anysphere.asc"
+  - name: dbeaver
+    uris: "https://dbeaver.io/debs/dbeaver-ce"
+    suites: "/"
+    architectures: "{{ deb_arch }}"
+    signed_by: "https://dbeaver.io/debs/dbeaver.gpg.key"
   - name: docker
     uris: "https://download.docker.com/linux/ubuntu"
     suites: "{{ ubuntu_codename }}"
@@ -48,8 +65,7 @@ repositories:
     uris: "https://dl.google.com/linux/chrome/deb/"
     suites: stable
     components: main
-    architectures: amd64
-    only_architecture: x86_64
+    architectures: "{{ deb_arch }}"
     signed_by: "https://dl.google.com/linux/linux_signing_key.pub"
   - name: helm
     uris: "https://packages.buildkite.com/helm-linux/helm-debian/any/"
@@ -60,6 +76,13 @@ repositories:
     uris: "https://pkgs.k8s.io/core:/stable:/v1.38/deb/"
     suites: "/"
     signed_by: "https://pkgs.k8s.io/core:/stable:/v1.38/deb/Release.key"
+  - name: slack
+    uris: "https://packagecloud.io/slacktechnologies/slack/debian/"
+    suites: jessie
+    components: main
+    architectures: amd64
+    only_architecture: x86_64
+    signed_by: "https://packagecloud.io/slacktechnologies/slack/gpgkey"
   - name: tailscale
     uris: "https://pkgs.tailscale.com/stable/ubuntu"
     suites: "{{ ubuntu_codename }}"
@@ -133,10 +156,26 @@ packages:
   - xz-utils
   - zip
 
+# Packages that a host with a screen needs. The role installs them with the tag gui. An item is a package of an apt repository (`name`), or a
+# `.deb` at a URL (`deb`) when the publisher has no repository. `only_architecture` limits an item to the machine architecture of Ansible
+# (x86_64 here, as in `repositories`): the publisher builds no arm64 package.
+desktop_packages:
+  - name: awsvpnclient
+    only_architecture: x86_64
+  - name: claude-desktop
+  - name: cursor
+  - name: dbeaver-ce
+  - name: google-chrome-stable
+  - name: rustdesk
+    deb: "https://github.com/rustdesk/rustdesk/releases/download/{{ tool_versions.rustdesk }}/rustdesk-{{ tool_versions.rustdesk }}-{{ rustdesk_arch }}.deb"
+  - name: slack-desktop
+    only_architecture: x86_64
+
 # Architecture fragments. Templated when the download lists below are used.
 deb_arch: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 gnu_arch: "{{ 'x86_64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 gitleaks_arch: "{{ 'x64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
+rustdesk_arch: "{{ 'x86_64' if ansible_facts['architecture'] == 'x86_64' else 'aarch64' }}"
 shellcheck_arch: "{{ 'x86_64' if ansible_facts['architecture'] == 'x86_64' else 'aarch64' }}"
 node_arch: "{{ 'x64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
 trivy_arch: "{{ '64bit' if ansible_facts['architecture'] == 'x86_64' else 'ARM64' }}"
@@ -320,6 +359,8 @@ tool_versions:
   pnpm: "12.30.1"
   # renovate: datasource=github-releases depName=rtk-ai/rtk extractVersion=^v(?<version>.+)$
   rtk: "1.4.0"
+  # renovate: datasource=github-releases depName=rustdesk/rustdesk
+  rustdesk: "1.5.5"
   # renovate: datasource=github-releases depName=koalaman/shellcheck extractVersion=^v(?<version>.+)$
   shellcheck: "0.12.0"
   # renovate: datasource=github-releases depName=mvdan/sh extractVersion=^v(?<version>.+)$
