@@ -132,17 +132,15 @@ packages:
   - xz-utils
   - zip
 
-# Packages that a host with a screen needs, for every architecture. The role installs them with the tag gui.
-gui_packages:
-  - google-chrome-stable
-
-# Packages that a host with a screen needs and that exist for amd64 only. The role installs them with the tag gui.
-gui_packages_amd64:
-  - awsvpnclient
-
-# Packages that a host with a desktop on Xorg needs, to be reached from another machine. The role installs them with the tag gui.
+# Packages that a host with a screen needs. The role installs them with the tag gui. `only_architecture` limits an item to the machine
+# architecture of Ansible (x86_64 here, as in `repositories`), and `needs_xorg_desktop` installs it only where a desktop in
+# `remote_desktop_sessions` is installed.
 desktop_packages:
-  - xrdp
+  - name: awsvpnclient
+    only_architecture: x86_64
+  - name: google-chrome-stable
+  - name: xrdp
+    needs_xorg_desktop: true
 
 # The desktops on Xorg that xrdp can serve: the binary that tells that the desktop is installed, and the command that starts its session.
 # The first one that is installed is used.

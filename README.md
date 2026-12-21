@@ -56,7 +56,7 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Skills and the Cursor MCP server: the APM version, and the replaced skill folders that the first run removes | `apm`, `replaced_skill_folders` | `roles/base/vars/main.yml` |
 | The APM file and its lock file | the two files are the lists | `roles/base/files/apm.yml`, `roles/base/files/apm.lock.yaml` |
 | Krew plugins and `npx` tools | `krew_plugins`, `npx_versions` | `roles/base/vars/main.yml` |
-| Ubuntu releases and architectures that the role supports, apt repositories, packages, the packages for a host with a screen (every architecture, and amd64 only), the packages of a host with a desktop on Xorg, and the desktops that xrdp can serve | `supported_ubuntu_majors`, `supported_architectures`, `repositories`, `packages`, `gui_packages`, `gui_packages_amd64`, `desktop_packages`, `remote_desktop_sessions` | `roles/debian/vars/main.yml` |
+| Ubuntu releases and architectures that the role supports, apt repositories, packages, the packages for a host with a screen (Chrome, the AWS VPN client, xrdp), and the desktops that xrdp can serve | `supported_ubuntu_majors`, `supported_architectures`, `repositories`, `packages`, `desktop_packages`, `remote_desktop_sessions` | `roles/debian/vars/main.yml` |
 | Ubuntu downloads and installs: `.deb` files, GitHub release binaries and tarballs, npm and pipx packages, tflint rulesets, pinned versions | `remote_packages`, `remote_executables`, `archives`, `npm_packages`, `pipx_packages`, `tflint_plugins`, `tool_versions` | `roles/debian/vars/main.yml` |
 | Homebrew formulae and casks, macOS-only editor extensions, macOS pins | `homebrew`, `homebrew_cask`, `client_extensions`, `macos_tool_versions` | `roles/macos/vars/main.yml` |
 

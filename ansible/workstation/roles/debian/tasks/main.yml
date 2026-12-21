@@ -105,21 +105,6 @@
   become: true
   tags: [gui]
 
-- name: Install the packages that need a screen
-  ansible.builtin.apt:
-    name: "{{ gui_packages }}"
-    state: present
-  become: true
-  tags: [gui]
-
-- name: Install the packages that need a screen and exist for amd64 only
-  ansible.builtin.apt:
-    name: "{{ gui_packages_amd64 }}"
-    state: present
-  become: true
-  tags: [gui]
-  when: ansible_facts['architecture'] == 'x86_64'
-
 # xrdp serves a desktop on Xorg. The role knows the session binary of a few of them and uses the first one that is installed. A host with no
 # such desktop (a server, or Ubuntu with GNOME on Wayland only) gets no xrdp. Its login needs the certificate key of the host. xrdp listens on
 # port 3389 of every interface, so an RDP client reaches it at <host>:3389 through Tailscale.
@@ -143,13 +128,19 @@
   tags: [gui]
   when: remote_session_command | length == 0
 
+# The packages of a host with a screen. Chrome and the AWS VPN client need no desktop that this role knows, and xrdp does.
 - name: Install the packages of a desktop
   ansible.builtin.apt:
-    name: "{{ desktop_packages }}"
+    name: "{{ item.name }}"
     state: present
+  loop: "{{ desktop_packages }}"
+  loop_control:
+    label: "{{ item.name }}"
   become: true
   tags: [gui]
-  when: remote_session_command | length > 0
+  when: >-
+    (item.only_architecture | default(ansible_facts['architecture'])) == ansible_facts['architecture']
+    and (remote_session_command | length > 0 or not (item.needs_xorg_desktop | default(false)))
 
 - name: Let xrdp read the certificate key of the host
   ansible.builtin.user:
