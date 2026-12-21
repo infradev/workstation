@@ -4,7 +4,7 @@ Ansible playbook that installs one infrastructure toolchain on a Mac and an Ubun
 
 ## Provision
 
-The account that runs the playbook must be able to `sudo`. The first run has no passwordless sudo yet. Later runs find the drop-in in `/etc/sudoers.d` and do not ask for the password.
+The playbook runs on macOS (Apple silicon or Intel) and on Ubuntu. The account that runs it must be able to `sudo`. The first run has no passwordless sudo yet. Later runs find the drop-in in `/etc/sudoers.d` and do not ask for the password.
 
 ```sh
 cd ansible/workstation
@@ -12,7 +12,9 @@ make install   # the community.general collection
 make run       # ansible-playbook -i inventory ansible.yml
 ```
 
-`make run` gathers facts, applies `base`, then `debian` or `macos` from `ansible_os_family`, then `roles/base/tasks/finalize.yml`. Finalize installs the Claude Code plugins, the skills and the MCP server of Cursor (APM), the `gh act` extension, pre-commit and the Krew plugins.
+`make run` gathers facts, applies `base`, then `debian` or `macos` from `ansible_os_family`, then `roles/base/tasks/finalize.yml`. Finalize installs the Claude Code plugins, the skills and the MCP server of Cursor (APM), the `gh act` extension, pre-commit, graphify and the Krew plugins.
+
+For a headless host run `make run EXTRA="--skip-tags gui -e export_github_token=false"`. `EXTRA` passes flags to `ansible-playbook`.
 
 A cloud image usually accepts SSH as `ubuntu`. Create the workstation user before the playbook runs:
 
@@ -30,7 +32,7 @@ ansible/workstation/     the playbook, the local inventory and the Makefile
   roles/base/            home layout, shell, git, editor, Claude Code, Cursor and APM
   roles/debian/          apt repositories, packages, GitHub binaries, tenv
   roles/macos/           Homebrew formulae and casks, Cursor extensions
-.github/                 the workstation and lint workflows
+.github/                 the workstation and lint workflows and the setup action
 tests/                   TypeScript checks of the lists, the templates and this map
 README.md                this map
 package.json, pnpm-lock.yaml   the scripts and the lock of the pnpm packages
@@ -60,7 +62,7 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 
 The files of the table are the places to edit. A new Ubuntu release needs its entry in the list of supported releases and in the codename map of `ansible/workstation/ansible.yml`. The git identity is in the `git_config` tasks of `roles/base/tasks/main.yml`.
 
-On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt and Terramate, tflint with the AWS, Azure and GCP rulesets, terraform-docs, infracost, checkov, tfsec, terrascan, sops) and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). OpenSSH, certbot, Docker CE and its plugins are apt packages. tenv comes from the tofuutils Cloudsmith apt repository at its pinned version. On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud and the desktop apps. The Debian host does not run `cursor --install-extension`.
+On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt and Terramate, tflint with the AWS, Azure and GCP rulesets, terraform-docs, infracost, checkov, tfsec, terrascan, sops) and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). OpenSSH, certbot, Docker CE and its plugins are apt packages. tenv comes from the tofuutils Cloudsmith apt repository at its pinned version. On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud and the desktop apps. On Ubuntu over SSH the extensions install through the remote Cursor CLI once it exists, which the first Remote SSH connect creates. The `client_extensions` stay macOS-only.
 
 ## What the playbook writes
 
@@ -72,7 +74,7 @@ The `base` role writes these under `$HOME`:
 - `.claude/CLAUDE.md`, with `force: false`. A later tool may append to it, and a second run leaves the file in place.
 - On macOS, `.cursor/rules/workstation.mdc` with `alwaysApply: true` and the same instructions. Cursor loads that file.
 
-Git commits use `Alexandre Souza` and `alexandre@infradev.com.br`, written into `~/.gitconfig`. The role also sets `core.editor` to `vim` and clones this repository into `~/projects/infradev/repos/workstation` (no update, errors ignored). It does not clone `software-factory`, which is private: make that clone by hand after the GitHub login.
+Git commits use `Alexandre Souza` and `alexandre@infradev.com.br`, written into `~/.gitconfig`. The role also sets `core.editor` to `vim` and clones this repository into `~/projects/infradev/repos/workstation` (no update, errors ignored).
 
 Finalize turns off agent signatures. `~/.claude/settings.json` gets `includeCoAuthoredBy` set to false, and `~/.cursor/cli-config.json` gets `attributeCommitsToAgent` and `attributePRsToAgent` set to false. Other keys in those files stay. The playbook cannot turn off attribution in the Cursor IDE: open Cursor Settings, then Source Control, then Attribution, and turn off Commit Attribution (the switch for "Mark Agent commits as 'Made with Cursor'") and PR Attribution. The playbook prints this reminder.
 
@@ -118,4 +120,4 @@ gh act
 
 ## Version updates
 
-Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the npm pins of `package.json`, `.node-version`, the pinned tool versions, the `npx` versions and the APM version. The `# renovate:` comment above each pin names the release. Do not delete those comments. A person reviews each npm and pypi bump. Renovate turns on GitHub auto-merge for the others, and a pull request merges after the required checks pass. Allow auto-merge in the repository settings, mark the `workstation` and `lint` jobs as required checks, and install the Renovate GitHub App on this repository before that schedule does anything.
+Renovate opens pull requests on Saturday. `renovate.json` covers GitHub Actions, the npm pins of `package.json`, `.node-version`, the pinned tool versions, the `npx` versions and the APM version. The `# renovate:` comment above each pin names the release. Do not delete those comments. A person reviews each npm and pypi bump and each minor or major bump. A patch bump of the others merges on its own after the required checks pass. Allow auto-merge in the repository settings, mark the jobs of the `workstation` and `lint` workflows as required checks, and install the Renovate GitHub App on this repository before that schedule does anything.
