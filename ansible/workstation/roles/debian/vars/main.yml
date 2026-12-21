@@ -72,10 +72,6 @@ repositories:
     suites: any
     components: main
     signed_by: "https://packages.buildkite.com/helm-linux/helm-debian/gpgkey"
-  - name: k8s
-    uris: "https://pkgs.k8s.io/core:/stable:/v1.38/deb/"
-    suites: "/"
-    signed_by: "https://pkgs.k8s.io/core:/stable:/v1.38/deb/Release.key"
   - name: slack
     uris: "https://packagecloud.io/slacktechnologies/slack/debian/"
     suites: jessie
