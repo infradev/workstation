@@ -33,7 +33,7 @@ const fail = (message: string): void => void found.push(message);
 
 // What a command prints on stdout and stderr, and whether it exited with 0.
 const run = (command: string, args: string[]): { out: string; ok: boolean } => {
-  const result = spawnSync(command, args, { env, encoding: 'utf8', timeout: 20_000 });
+  const result = spawnSync(command, args, { cwd: home, env, encoding: 'utf8', timeout: 20_000 });
   return { out: `${result.stdout ?? ''}${result.stderr ?? ''}`, ok: result.status === 0 };
 };
 const commandExists = (name: string): boolean => {
