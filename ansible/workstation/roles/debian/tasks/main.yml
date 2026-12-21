@@ -61,6 +61,15 @@
     state: present
   become: true
 
+# An installer that ran by hand (the install script of Tailscale) leaves `<name>.list`, a one-line file with a key of its own. The task below adds
+# the same repository as `<name>.sources`, and apt refuses two entries for one source with two keys.
+- name: Remove the one-line source files of the repositories that this role adds
+  ansible.builtin.file:
+    path: "/etc/apt/sources.list.d/{{ item }}.list"
+    state: absent
+  loop: "{{ repositories | map(attribute='name') | list }}"
+  become: true
+
 - name: Add apt repositories
   ansible.builtin.deb822_repository:
     name: "{{ item.name }}"
