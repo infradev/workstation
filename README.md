@@ -25,6 +25,20 @@ make bootstrap-user HOST=1.2.3.4
 
 `REMOTE_USER` defaults to `ubuntu`. The command creates `alex` when that account is missing, copies `authorized_keys` from the user you SSH in as, locks the password with `passwd -l`, and writes a `NOPASSWD` sudoers drop-in. Connect with Cursor Remote SSH as `alex@HOST`, clone this repository under that home directory, then run `make install` and `make run` there.
 
+## Steps that only a person can do
+
+Each of these needs an account login or a secret, so the playbook cannot do it. It prints the steps of the system at the end of every run, from `manual_steps`, and this table has the same rows.
+
+| Step | System | Command | Check | Why a person does it |
+| --- | --- | --- | --- | --- |
+| Tailscale login | Debian | `sudo tailscale up` | tailscale status | the login opens a link for the account of the owner |
+| RustDesk permanent password | Debian | `sudo rustdesk --password <password>` | another machine connects with the password | the password is a secret |
+| RustDesk direct IP access | Debian | turn on direct IP access in the RustDesk settings | another machine connects with the Tailscale address of the host | it is a setting of the app |
+| Tailscale login | Darwin | open the Tailscale app and sign in | the menu bar icon shows that it is connected | the login opens a link for the account of the owner |
+| RustDesk permissions and password | Darwin | open RustDesk, grant the permissions that macOS asks for, and set the permanent password in its settings | another machine connects with the password | macOS asks the user for each permission, and the password is a secret |
+
+The SSH key of the laptop must be in `~/.ssh/authorized_keys` of a Linux host before the first run, for example with `ssh-copy-id`. The playbook refuses to turn password login off without it.
+
 ## Layout
 
 ```text
@@ -53,6 +67,7 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Editor settings and extensions for every OS | `vscode` | `roles/base/vars/main.yml` |
 | User settings of Claude Code and Cursor | `claude_user_settings`, `claude_statusline`, `cursor_cli_settings` | `roles/base/vars/main.yml` |
 | Claude Code plugins: marketplaces pinned to a commit, and plugin ids | `ai` | `roles/base/vars/main.yml` |
+| The steps that only a person can do | `manual_steps` | `roles/base/vars/main.yml` |
 | Skills and the Cursor MCP server: the APM version, and the replaced skill folders that the first run removes | `apm`, `replaced_skill_folders` | `roles/base/vars/main.yml` |
 | The APM file and its lock file | the two files are the lists | `roles/base/files/apm.yml`, `roles/base/files/apm.lock.yaml` |
 | Krew plugins and `npx` tools | `krew_plugins`, `npx_versions` | `roles/base/vars/main.yml` |
@@ -64,9 +79,9 @@ The files of the table are the places to edit. A new Ubuntu release needs its en
 
 On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt and Terramate, tflint with the AWS, Azure and GCP rulesets, terraform-docs, infracost, checkov, tfsec, terrascan, sops) and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). OpenSSH, certbot, Docker CE and its plugins are apt packages. tenv comes from the tofuutils Cloudsmith apt repository at its pinned version. On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud and the desktop apps. On Ubuntu over SSH the extensions install through the remote Cursor CLI once it exists, which the first Remote SSH connect creates. The client extensions stay macOS-only.
 
-On Ubuntu, the Debian role installs `tailscale` from the repository of Tailscale. The login is one manual step, `sudo tailscale up`, which prints a link for the account of the owner. The role also installs `openssh-server` and sets it up in `roles/debian/tasks/ssh_server.yml`: it turns password login off, turns X11 forwarding on for `ssh -X`, and turns Tailscale SSH off, because Tailscale SSH answers on port 22 of the Tailscale address and does not forward X11. It refuses to turn password login off when `~/.ssh/authorized_keys` has no key, and it checks with `sshd -T` that no other file overrides the two settings. Add the public key first, for example with `ssh-copy-id` from the laptop.
+On Ubuntu, the Debian role installs `tailscale` from the repository of Tailscale. The login is a step for a person (see Steps that only a person can do). The role also installs `openssh-server` and sets it up in `roles/debian/tasks/ssh_server.yml`: it turns password login off, turns X11 forwarding on for `ssh -X`, and turns Tailscale SSH off, because Tailscale SSH answers on port 22 of the Tailscale address and does not forward X11. It refuses to turn password login off when `~/.ssh/authorized_keys` has no key, and it checks with `sshd -T` that no other file overrides the two settings.
 
-RustDesk reaches the desktop of a host from another machine: the Debian role installs the `.deb` of the pinned release, and the macOS role installs the cask. It shares the live desktop of the user, so the host needs a logged-in graphical session, and the permanent password is a manual step (`sudo rustdesk --password`), because it is a secret.
+RustDesk reaches the desktop of a host from another machine. The Debian role installs the `.deb` of the pinned release, and the macOS role installs the cask. It shares the live desktop of the user, so the host needs a logged-in graphical session.
 
 ## What the playbook writes
 

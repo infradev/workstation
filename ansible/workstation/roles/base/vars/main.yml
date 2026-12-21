@@ -395,3 +395,27 @@ ai:
     - terragrunt-skill@jfr992
     - typescript-lsp@claude-plugins-official
     - vercel@claude-plugins-official
+
+# The steps that only a person can do, because each needs an account login or a secret. The playbook prints those of the system at the end of
+# a run, and the README has the same table. `os_family` is Debian (Linux) or Darwin (macOS).
+manual_steps:
+  - name: Tailscale login
+    os_family: Debian
+    command: sudo tailscale up
+    check: tailscale status
+  - name: RustDesk permanent password
+    os_family: Debian
+    command: sudo rustdesk --password <password>
+    check: another machine connects with the password
+  - name: RustDesk direct IP access
+    os_family: Debian
+    command: turn on direct IP access in the RustDesk settings
+    check: another machine connects with the Tailscale address of the host
+  - name: Tailscale login
+    os_family: Darwin
+    command: open the Tailscale app and sign in
+    check: the menu bar icon shows that it is connected
+  - name: RustDesk permissions and password
+    os_family: Darwin
+    command: open RustDesk, grant the permissions that macOS asks for, and set the permanent password in its settings
+    check: another machine connects with the password

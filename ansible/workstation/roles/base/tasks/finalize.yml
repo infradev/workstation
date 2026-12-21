@@ -229,3 +229,12 @@
       Open Cursor Settings, then Source Control, then Attribution.
       Turn off Commit Attribution and PR Attribution.
       Commit Attribution is the switch described as Mark Agent commits as 'Made with Cursor'.
+
+# The last task, so that a run ends with what is left for a person.
+- name: Steps that only a person can do
+  ansible.builtin.debug:
+    msg: |
+      Steps that only a person can do on this machine (README, section "Steps that only a person can do"):
+      {% for step in manual_steps if step.os_family == ansible_facts['os_family'] %}
+      - {{ step.name }}: {{ step.command }} (check: {{ step.check }})
+      {% endfor %}
