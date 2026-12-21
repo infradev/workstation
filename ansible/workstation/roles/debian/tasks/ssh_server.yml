@@ -1,0 +1,63 @@
+---
+# The SSH server takes keys only and forwards X11. Tailscale SSH answers on port 22 of the Tailscale address and does not forward X11, so it
+# stays off, and `ssh` to the Tailscale name reaches the `sshd` of this host.
+
+# A line that holds a key: `grep` exits 0 for it, 1 when the file has none, and 2 when the file is missing.
+- name: Look for an authorized key of the user
+  ansible.builtin.command:
+    argv: [grep, -Eq, '^[^#]*(ssh-|ecdsa-|sk-)', "{{ local_home }}/.ssh/authorized_keys"]
+  register: authorized_key
+  changed_when: false
+  failed_when: false
+
+- name: Refuse to turn password login off for a user with no authorized key
+  ansible.builtin.assert:
+    that: authorized_key.rc == 0
+    fail_msg: >-
+      {{ local_home }}/.ssh/authorized_keys has no key, so turning password login off would lock the owner out. Add the public key first,
+      for example with ssh-copy-id from the laptop.
+    quiet: true
+
+- name: Write the drop-in of the SSH server
+  ansible.builtin.copy:
+    src: sshd-workstation.conf
+    dest: /etc/ssh/sshd_config.d/10-workstation.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  become: true
+  register: sshd_dropin
+
+# Where ssh.socket starts the server on demand and no server runs, there is nothing to reload: the next connection reads the new files.
+- name: Reload the SSH server when the drop-in changed
+  ansible.builtin.command: systemctl try-reload-or-restart ssh.service
+  become: true
+  when: sshd_dropin.changed
+
+# The first value that sshd reads wins, and the files of sshd_config.d are read in the order of their names.
+- name: Read the settings that sshd uses
+  ansible.builtin.command: /usr/sbin/sshd -T
+  become: true
+  register: sshd_settings
+  changed_when: false
+
+- name: Check that no other file overrides the drop-in
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in sshd_settings.stdout_lines"
+      - "'x11forwarding yes' in sshd_settings.stdout_lines"
+    fail_msg: Another file of /etc/ssh sets PasswordAuthentication or X11Forwarding before 10-workstation.conf. Run sshd -T to see which.
+    quiet: true
+
+# `tailscale debug prefs` is the one command that shows RunSSH. When tailscaled is stopped it fails, and the task after it is skipped.
+- name: Read the settings of Tailscale
+  ansible.builtin.command: tailscale debug prefs
+  register: tailscale_prefs
+  changed_when: false
+  failed_when: false
+
+- name: Turn Tailscale SSH off
+  ansible.builtin.command: tailscale set --ssh=false
+  become: true
+  when: tailscale_prefs.rc == 0 and tailscale_prefs.stdout is search('RunSSH.{1,3}true')
