@@ -32,3 +32,6 @@ override.tf.json
 .remember/
 .ansible/
 node_modules
+
+# Created by pnpm when the CI runs under act
+.pnpm-store/
