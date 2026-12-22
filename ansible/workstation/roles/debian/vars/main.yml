@@ -109,7 +109,9 @@ packages:
   - docker-ce
   - docker-ce-cli
   - docker-compose-plugin
+  - ffmpeg
   - gh
+  - ghostscript
   - git
   - gnupg
   - gnupg-agent
@@ -121,8 +123,11 @@ packages:
   - helm
   - htop
   - httpie
+  - imagemagick
+  - inotify-tools
   - jq
   - kubectl
+  - libreoffice-writer
   - llvm
   - make
   - mysql-client
@@ -130,7 +135,9 @@ packages:
   - npm
   - openssh-server
   - p7zip-full
+  - pandoc
   - pipx
+  - poppler-utils
   - postgresql-client
   - pv
   - python3
