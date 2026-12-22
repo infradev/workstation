@@ -12,7 +12,9 @@ homebrew:
   - crane
   - curl
   - direnv
+  - ffmpeg
   - gh
+  - ghostscript
   - git
   - gitleaks
   - gnupg
@@ -20,6 +22,7 @@ homebrew:
   - graphviz
   - helm
   - helmfile
+  - imagemagick
   - jq
   - k9s
   - kind
@@ -37,6 +40,8 @@ homebrew:
   - nvm
   - openssl
   - osv-scanner
+  - pandoc
+  - poppler
   - pv
   - python3
   - rtk
@@ -64,6 +69,7 @@ homebrew_cask:
   - dbeaver-community
   - docker-desktop
   - firefox
+  - font-jetbrains-mono-nerd-font
   - gcloud-cli
   - google-chrome
   - google-drive
