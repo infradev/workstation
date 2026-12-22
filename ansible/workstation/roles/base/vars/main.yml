@@ -330,7 +330,7 @@ ai:
     - repo: danyuchn/asd-ste100-skill
       ref: "d0840dcf1696a499e86b80a1f49af674b53f419c"
     # IDE-style file tree pane for Claude Code. Marketplace key claude-code-filetree. Needs Claude Code 2.1.347 or newer and git. The optional
-    # preview tools (ffmpeg, ImageMagick, Poppler, Ghostscript, pandoc, LibreOffice) are in the homebrew and packages lists.
+    # preview tools (ffmpeg, ImageMagick, Poppler, Ghostscript, pandoc) are in the homebrew and packages lists.
     - repo: data-goblin/claude-code-filetree
       ref: "b9066ff15a172f43fd1fa401a3949aaba8ca484f"
     # Personal style. Marketplace key unconfirmed.

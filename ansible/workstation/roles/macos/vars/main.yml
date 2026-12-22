@@ -75,7 +75,6 @@ homebrew_cask:
   - google-drive
   - granola
   - grok-build-app
-  - libreoffice
   - iterm2
   - multipass
   - rustdesk

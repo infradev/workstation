@@ -127,7 +127,6 @@ packages:
   - inotify-tools
   - jq
   - kubectl
-  - libreoffice-writer
   - llvm
   - make
   - mysql-client
