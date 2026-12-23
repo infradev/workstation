@@ -96,10 +96,11 @@ test('a host with a screen installs the Cursor extensions into the local app, as
     'ms-vscode-remote.remote-containers',
     'ms-vscode-remote.remote-ssh',
   ]);
-  const install = tasks[named(/cursor extensions of the desktop app/i)] ?? {};
+  const at = named(/cursor extensions of the desktop app/i);
+  const install = tasks[at] ?? {};
   assert.deepEqual(install.tags, ['gui'], 'a headless run with --skip-tags gui has no local Cursor');
   assert.equal(install['ansible.builtin.command'], 'cursor --install-extension {{ item }} --force');
   assert.equal(install.loop, '{{ vscode.extensions.common + vscode.extensions.client }}');
-  assert.ok(named(/cursor extensions of the desktop app/i) > named(/packages of a desktop/i), 'the cursor package must come first');
+  assert.ok(at > named(/packages of a desktop/i), 'the cursor package must come first');
   assert.equal(get(yamlOf(MACOS_VARS), 'client_extensions'), undefined, 'the client extensions are one list in the base role');
 });
