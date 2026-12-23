@@ -104,10 +104,7 @@ test('the package does not add its own copy of the repository, on any architectu
 
 test('one task of finalize installs the Cursor extensions into the local app, on a Mac and on a host with a screen', () => {
   const base = yamlOf(BASE_VARS);
-  assert.deepEqual(strings(get(base, 'vscode', 'extensions', 'client')), [
-    'ms-vscode-remote.remote-containers',
-    'ms-vscode-remote.remote-ssh',
-  ]);
+  assert.deepEqual(strings(get(base, 'vscode', 'extensions', 'client')), ['anysphere.remote-containers', 'anysphere.remote-ssh']);
   const finalize = records(yamlOf(FINALIZE));
   const install = finalize.filter((task) => /cursor extensions of the desktop app/i.test(String(task.name)));
   assert.equal(install.length, 1);

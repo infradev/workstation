@@ -112,9 +112,10 @@ vscode:
       - timonwong.shellcheck
       - yzhang.markdown-all-in-one
     # Only where the Cursor app runs (a Mac, or a Debian host with a screen), not in the server of a Remote SSH host.
+    # Cursor has its own Remote SSH and Dev Containers. It accepts the ms-vscode-remote IDs but installs nothing for them.
     client:
-      - ms-vscode-remote.remote-containers
-      - ms-vscode-remote.remote-ssh
+      - anysphere.remote-containers
+      - anysphere.remote-ssh
   settings: |
     {
       // Editor settings
