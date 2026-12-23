@@ -115,6 +115,8 @@ test('one task of finalize installs the Cursor extensions into the local app, on
   assert.equal(install[0]?.['ansible.builtin.command'], 'cursor --install-extension {{ item }} --force');
   assert.equal(install[0]?.loop, '{{ vscode.extensions.common + vscode.extensions.client }}');
   assert.equal(install[0]?.when, undefined, 'the same task runs on macOS and on Debian');
+  assert.equal(install[0]?.ignore_errors, undefined, 'a failure on Debian stops the run');
+  assert.match(String(install[0]?.failed_when), /os_family == 'debian'/);
   for (const path of [DEBIAN_TASKS, MACOS_TASKS])
     assert.ok(!/--install-extension/.test(readFileSync(path, 'utf8')), `${path} installs extensions again`);
   assert.equal(get(yamlOf(MACOS_VARS), 'client_extensions'), undefined, 'the client extensions are one list in the base role');
