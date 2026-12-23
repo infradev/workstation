@@ -205,6 +205,24 @@
     merge_file: "{{ local_home }}/.cursor/cli-config.json"
     merge_values: "{{ cursor_cli_settings }}"
 
+# On Debian, npm and node are the pinned ones of ~/.local/bin, and the prefix is ~/.local. On macOS they come from Homebrew.
+- name: Install playwright-cli at its pinned version
+  community.general.npm:
+    name: "@playwright/cli"
+    version: "{{ playwright_cli.version }}"
+    global: true
+    executable: "{{ bin_path ~ '/npm' if os_family == 'debian' else omit }}"
+  environment: "{{ {'PATH': bin_path ~ ':/opt/homebrew/bin:/usr/local/bin:' ~ (ansible_facts['env']['PATH'] | default(''))} | combine({'npm_config_prefix': local_home ~ '/.local'} if os_family == 'debian' else {}) }}"
+
+# A client run uses this Chromium. Chrome and the Chromium of the system do not start in the sandbox of a run.
+# On Debian, --with-deps calls sudo itself for the system libraries of the browser.
+- name: Install the browser of playwright-cli
+  ansible.builtin.command:
+    cmd: "playwright-cli install-browser chromium{{ ' --with-deps' if os_family == 'debian' else '' }}"
+    creates: "{{ local_home }}/{{ 'Library/Caches' if os_family == 'darwin' else '.cache' }}/ms-playwright/chromium-*"
+  environment:
+    PATH: "{{ bin_path }}:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
+
 # The local Cursor app of a Mac or of a Debian host with a screen. A headless run (--skip-tags gui) has no app.
 # A Mac gets the app by hand, so a missing `cursor` must not stop the run.
 - name: Install the Cursor extensions of the desktop app

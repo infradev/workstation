@@ -26,6 +26,11 @@ krew_plugins:
   - ns
   - resource-capacity
 
+# The browser tool that a client run of the software factory drives. Finalize installs it with npm on Linux and macOS.
+playwright_cli:
+  # renovate: datasource=npm depName=@playwright/cli
+  version: "0.1.27"
+
 # npx tools, each pinned by its version. Finalize runs them on Linux and macOS.
 npx_versions:
   # renovate: datasource=npm depName=apex-skills

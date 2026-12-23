@@ -2,7 +2,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { BASE_VARS, DEBIAN_TASKS, DEBIAN_VARS, FINALIZE, get, MACOS_TASKS, MACOS_VARS, README, records, strings, yamlOf } from './support.mts';
+import {
+  BASE_VARS,
+  DEBIAN_TASKS,
+  DEBIAN_VARS,
+  FINALIZE,
+  get,
+  MACOS_TASKS,
+  MACOS_VARS,
+  README,
+  records,
+  strings,
+  yamlOf,
+} from './support.mts';
 
 const vars = yamlOf(DEBIAN_VARS);
 const repository = records(get(vars, 'repositories')).find((item) => item.name === 'google-chrome');

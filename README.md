@@ -12,7 +12,7 @@ make install   # the community.general collection
 make run       # ansible-playbook -i inventory ansible.yml
 ```
 
-`make run` gathers facts, applies `base`, then `debian` or `macos` from `ansible_os_family`, then `roles/base/tasks/finalize.yml`. Finalize installs the Claude Code plugins, the skills and the MCP server of Cursor (APM), the `gh act` extension, pre-commit, graphify and the Krew plugins.
+`make run` gathers facts, applies `base`, then `debian` or `macos` from `ansible_os_family`, then `roles/base/tasks/finalize.yml`. Finalize installs the Claude Code plugins, the skills and the MCP server of Cursor (APM), the `gh act` extension, pre-commit, graphify, the Krew plugins, playwright-cli at `playwright_cli.version` with its Chromium, and the Cursor extensions.
 
 For a headless host run `make run EXTRA="--skip-tags gui -e export_github_token=false"`. `EXTRA` passes flags to `ansible-playbook`.
 
@@ -66,7 +66,7 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Concern | Lists | File |
 | --- | --- | --- |
 | Home folders, files and templates, lines of `.bashrc`, repositories to clone | `directories`, `files`, `bashrc_includes`, `git_repos`, `repos` | `roles/base/vars/main.yml` |
-| Editor settings and extensions for every OS | `vscode` | `roles/base/vars/main.yml` |
+| Editor settings and extensions for every OS, the pin of playwright-cli | `vscode`, `playwright_cli` | `roles/base/vars/main.yml` |
 | User settings of Claude Code and Cursor | `claude_user_settings`, `claude_statusline`, `cursor_cli_settings` | `roles/base/vars/main.yml` |
 | Claude Code plugins: marketplaces pinned to a commit (the official one follows `main`, because Claude Code cannot pin it), and plugin ids | `ai` | `roles/base/vars/main.yml` |
 | The steps that only a person can do | `manual_steps` | `roles/base/vars/main.yml` |
@@ -75,7 +75,7 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Krew plugins and `npx` tools | `krew_plugins`, `npx_versions` | `roles/base/vars/main.yml` |
 | Ubuntu releases and architectures that the role supports, apt repositories, packages, the packages for a host with a screen (apt packages and `.deb` files, with the architectures that their publisher builds for) | `supported_ubuntu_majors`, `supported_architectures`, `repositories`, `packages`, `desktop_packages` | `roles/debian/vars/main.yml` |
 | Ubuntu downloads and installs: `.deb` files, GitHub release binaries and tarballs, npm and pipx packages, tflint rulesets, pinned versions | `remote_packages`, `remote_executables`, `archives`, `npm_packages`, `pipx_packages`, `tflint_plugins`, `tool_versions` | `roles/debian/vars/main.yml` |
-| Homebrew formulae and casks, macOS pins | `homebrew`, `homebrew_cask`, `macos_tool_versions` | `roles/macos/vars/main.yml` |
+| Homebrew formulae and casks | `homebrew`, `homebrew_cask` | `roles/macos/vars/main.yml` |
 
 The files of the table are the places to edit. A new Ubuntu release needs its entry in the list of supported releases and in the codename map of `ansible/workstation/ansible.yml`. The git identity is in the `git_config` tasks of `roles/base/tasks/main.yml`.
 
