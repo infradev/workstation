@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { BASE_VARS, DEBIAN_TASKS, DEBIAN_VARS, get, MACOS_VARS, README, records, strings, yamlOf } from './support.mts';
+import { BASE_VARS, DEBIAN_TASKS, DEBIAN_VARS, FINALIZE, get, MACOS_TASKS, MACOS_VARS, README, records, strings, yamlOf } from './support.mts';
 
 const vars = yamlOf(DEBIAN_VARS);
 const repository = records(get(vars, 'repositories')).find((item) => item.name === 'google-chrome');
@@ -90,17 +90,20 @@ test('the package does not add its own copy of the repository, on any architectu
   assert.equal(tasks[defaults]?.when, undefined, 'Chrome is installed on every architecture');
 });
 
-test('a host with a screen installs the Cursor extensions into the local app, as a Mac does', () => {
+test('one task of finalize installs the Cursor extensions into the local app, on a Mac and on a host with a screen', () => {
   const base = yamlOf(BASE_VARS);
   assert.deepEqual(strings(get(base, 'vscode', 'extensions', 'client')), [
     'ms-vscode-remote.remote-containers',
     'ms-vscode-remote.remote-ssh',
   ]);
-  const at = named(/cursor extensions of the desktop app/i);
-  const install = tasks[at] ?? {};
-  assert.deepEqual(install.tags, ['gui'], 'a headless run with --skip-tags gui has no local Cursor');
-  assert.equal(install['ansible.builtin.command'], 'cursor --install-extension {{ item }} --force');
-  assert.equal(install.loop, '{{ vscode.extensions.common + vscode.extensions.client }}');
-  assert.ok(at > named(/packages of a desktop/i), 'the cursor package must come first');
+  const finalize = records(yamlOf(FINALIZE));
+  const install = finalize.filter((task) => /cursor extensions of the desktop app/i.test(String(task.name)));
+  assert.equal(install.length, 1);
+  assert.deepEqual(install[0]?.tags, ['gui'], 'a headless run with --skip-tags gui has no local Cursor');
+  assert.equal(install[0]?.['ansible.builtin.command'], 'cursor --install-extension {{ item }} --force');
+  assert.equal(install[0]?.loop, '{{ vscode.extensions.common + vscode.extensions.client }}');
+  assert.equal(install[0]?.when, undefined, 'the same task runs on macOS and on Debian');
+  for (const path of [DEBIAN_TASKS, MACOS_TASKS])
+    assert.ok(!/--install-extension/.test(readFileSync(path, 'utf8')), `${path} installs extensions again`);
   assert.equal(get(yamlOf(MACOS_VARS), 'client_extensions'), undefined, 'the client extensions are one list in the base role');
 });

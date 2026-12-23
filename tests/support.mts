@@ -23,6 +23,7 @@ export const APM_TASKS = join(ANSIBLE, 'roles/base/tasks/apm_install.yml');
 export const README = join(ROOT, 'README.md');
 export const VERIFY_PROVISION = join(ROOT, 'tests/verify-provision.mts');
 export const MACOS_VARS = join(ANSIBLE, 'roles/macos/vars/main.yml');
+export const MACOS_TASKS = join(ANSIBLE, 'roles/macos/tasks/main.yml');
 export const BASH_PROFILE = join(ANSIBLE, 'roles/base/templates/bash_profile.j2');
 export const DIRENVRC = join(ANSIBLE, 'roles/base/templates/direnvrc.j2');
 export const RENOVATE = join(ROOT, 'renovate.json');

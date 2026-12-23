@@ -45,11 +45,6 @@
   loop: "{{ homebrew_cask }}"
   ignore_errors: yes
 
-- name: Install VSCode Extensions
-  command: "cursor --install-extension {{ item }} --force"
-  loop: "{{ vscode.extensions.common + vscode.extensions.client }}"
-  ignore_errors: yes
-
 - name: Install playwright-cli at its pinned version
   community.general.npm:
     name: "@playwright/cli"
