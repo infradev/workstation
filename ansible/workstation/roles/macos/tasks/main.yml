@@ -44,4 +44,3 @@
     state: present
   loop: "{{ homebrew_cask }}"
   ignore_errors: yes
-
