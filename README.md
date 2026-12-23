@@ -12,7 +12,7 @@ make install   # the community.general collection
 make run       # ansible-playbook -i inventory ansible.yml
 ```
 
-`make run` gathers facts, applies `base`, then `debian` or `macos` from `ansible_os_family`, then `roles/base/tasks/finalize.yml`. Finalize installs the Claude Code plugins, the skills and the MCP server of Cursor (APM), the `gh act` extension, pre-commit, graphify and the Krew plugins.
+`make run` gathers facts, applies `base`, then `debian` or `macos` from `ansible_os_family`, then `roles/base/tasks/finalize.yml`. Finalize installs the Claude Code plugins, the skills and the MCP server of Cursor (APM), the `gh act` extension, pre-commit, graphify, the Krew plugins, playwright-cli at `playwright_cli.version` with its Chromium, and the Cursor extensions.
 
 For a headless host run `make run EXTRA="--skip-tags gui -e export_github_token=false"`. `EXTRA` passes flags to `ansible-playbook`.
 
@@ -47,7 +47,7 @@ The SSH key of the laptop must be in `~/.ssh/authorized_keys` of a Linux host be
 ansible/workstation/     the playbook, the local inventory and the Makefile
   roles/base/            home layout, shell, git, editor, Claude Code, Cursor and APM
   roles/debian/          apt repositories, packages, GitHub binaries, tenv
-  roles/macos/           Homebrew formulae and casks, Cursor extensions
+  roles/macos/           Homebrew formulae and casks
 .github/                 the workstation and lint workflows and the setup action
 tests/                   TypeScript checks of the lists, the templates and this map
 README.md                this map
@@ -66,7 +66,7 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Concern | Lists | File |
 | --- | --- | --- |
 | Home folders, files and templates, lines of `.bashrc`, repositories to clone | `directories`, `files`, `bashrc_includes`, `git_repos`, `repos` | `roles/base/vars/main.yml` |
-| Editor settings and extensions for every OS | `vscode` | `roles/base/vars/main.yml` |
+| Editor settings and extensions for every OS, the pin of playwright-cli | `vscode`, `playwright_cli` | `roles/base/vars/main.yml` |
 | User settings of Claude Code and Cursor | `claude_user_settings`, `claude_statusline`, `cursor_cli_settings` | `roles/base/vars/main.yml` |
 | Claude Code plugins: marketplaces pinned to a commit (the official one follows `main`, because Claude Code cannot pin it), and plugin ids | `ai` | `roles/base/vars/main.yml` |
 | The steps that only a person can do | `manual_steps` | `roles/base/vars/main.yml` |
@@ -75,11 +75,11 @@ The role variables are the lists. The playbook and `tests/verify-provision.mts` 
 | Krew plugins and `npx` tools | `krew_plugins`, `npx_versions` | `roles/base/vars/main.yml` |
 | Ubuntu releases and architectures that the role supports, apt repositories, packages, the packages for a host with a screen (apt packages and `.deb` files, with the architectures that their publisher builds for) | `supported_ubuntu_majors`, `supported_architectures`, `repositories`, `packages`, `desktop_packages` | `roles/debian/vars/main.yml` |
 | Ubuntu downloads and installs: `.deb` files, GitHub release binaries and tarballs, npm and pipx packages, tflint rulesets, pinned versions | `remote_packages`, `remote_executables`, `archives`, `npm_packages`, `pipx_packages`, `tflint_plugins`, `tool_versions` | `roles/debian/vars/main.yml` |
-| Homebrew formulae and casks, macOS-only editor extensions, macOS pins | `homebrew`, `homebrew_cask`, `client_extensions`, `macos_tool_versions` | `roles/macos/vars/main.yml` |
+| Homebrew formulae and casks | `homebrew`, `homebrew_cask` | `roles/macos/vars/main.yml` |
 
 The files of the table are the places to edit. A new Ubuntu release needs its entry in the list of supported releases and in the codename map of `ansible/workstation/ansible.yml`. The git identity is in the `git_config` tasks of `roles/base/tasks/main.yml`.
 
-On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, from the Google Cloud CLI, whose package picks the kubectl that fits each cluster; Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt and Terramate, tflint with the AWS, Azure and GCP rulesets, terraform-docs, infracost, checkov, tfsec, terrascan, sops) and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). OpenSSH, certbot, Docker CE and its plugins are apt packages. tenv comes from the tofuutils Cloudsmith apt repository at its pinned version. On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud and the desktop apps. On Ubuntu over SSH the extensions install through the remote Cursor CLI once it exists, which the first Remote SSH connect creates. The client extensions stay macOS-only.
+On Ubuntu the Debian role installs the cloud CLIs (AWS, Azure, gcloud, GitHub, GitLab, Session Manager), Kubernetes tools (kubectl, from the Google Cloud CLI, whose package picks the kubectl that fits each cluster; Helm, helmfile, kind, k9s, Krew, kubectx, stern, Argo CD, aws-iam-authenticator), Terraform tools (tenv with pinned Terraform, Terragrunt and Terramate, tflint with the AWS, Azure and GCP rulesets, terraform-docs, infracost, checkov, tfsec, terrascan, sops) and the shell utilities (direnv, nvm, uv, yq, hadolint, trivy, jq, tmux). OpenSSH, certbot, Docker CE and its plugins are apt packages. tenv comes from the tofuutils Cloudsmith apt repository at its pinned version. On macOS the Homebrew lists cover the same CLI surface, plus casks for Docker Desktop, Cursor, Claude, gcloud and the desktop apps. Finalize installs the Cursor extensions in one task with the tag `gui`: on macOS and on Ubuntu, `cursor --install-extension` installs the common and the client extensions (`vscode.extensions.common` and `vscode.extensions.client`) into the local Cursor app. A run with `--skip-tags gui` does not call it. On Ubuntu over SSH the common extensions install through the remote Cursor CLI once it exists, which the first Remote SSH connect creates. The client extensions (`anysphere.remote-ssh` and `anysphere.remote-containers`, the remote extensions of Cursor) go only to the local app. The `grok-build` command of the `cursor` package is the same app, with the same extensions.
 
 On Ubuntu, the Debian role installs `tailscale` from the repository of Tailscale. The login is a step for a person (see Steps that only a person can do). The role also installs `openssh-server` and sets it up in `roles/debian/tasks/ssh_server.yml`: it turns password login off, turns X11 forwarding on for `ssh -X`, and turns Tailscale SSH off, because Tailscale SSH answers on port 22 of the Tailscale address and does not forward X11. It refuses to turn password login off when `~/.ssh/authorized_keys` has no key, and it checks with `sshd -T` that no other file overrides the two settings.
 
@@ -93,7 +93,7 @@ The `base` role writes these under `$HOME`:
 - `.config/direnv/direnvrc` and `projects/.envrc.example`.
 - `home.code-workspace`, with the folders `.` and `projects` and the settings block of the current OS. Open it in Cursor, locally or over Remote SSH, for one workspace over the home folder and `~/projects`.
 - `.claude/CLAUDE.md`, with `force: false`. A later tool may append to it, and a second run leaves the file in place.
-- On macOS, `.cursor/rules/workstation.mdc` with `alwaysApply: true` and the same instructions. Cursor loads that file.
+- `.cursor/rules/workstation.mdc` with `alwaysApply: true` and the same instructions. The local Cursor app loads that file, on macOS and on an Ubuntu host with a screen.
 
 Git commits use `Alexandre Souza` and `alexandre@infradev.com.br`, written into `~/.gitconfig`. The role also sets `core.editor` to `vim` and clones this repository into `~/projects/infradev/repos/workstation` (no update, errors ignored).
 

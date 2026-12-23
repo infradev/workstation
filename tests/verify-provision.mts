@@ -78,7 +78,8 @@ for (const item of strings(get(debian, 'packages'))) {
 
 // Node.js is first on PATH, and the npm tools report their pins.
 if (commandExists('node')) reportsPin('node', pinOf('node'));
-for (const tool of ['pnpm', 'playwright-cli']) if (commandExists(tool)) reportsPin(tool, pinOf(tool));
+if (commandExists('pnpm')) reportsPin('pnpm', pinOf('pnpm'));
+if (commandExists('playwright-cli')) reportsPin('playwright-cli', String(get(base, 'playwright_cli', 'version') ?? ''));
 
 for (const item of records(get(debian, 'remote_executables'))) {
   const name = String(item.name);

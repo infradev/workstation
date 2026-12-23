@@ -297,8 +297,6 @@ node_links: [corepack, node, npm, npx]
 
 # npm tools, each pinned by its version in tool_versions. They install into ~/.local, with the node above.
 npm_packages:
-  - name: "@playwright/cli"
-    version: "{{ tool_versions.playwright_cli }}"
   - name: pnpm
     version: "{{ tool_versions.pnpm }}"
 
@@ -361,8 +359,6 @@ tool_versions:
   nvm: "0.42.0"
   # renovate: datasource=github-releases depName=google/osv-scanner extractVersion=^v(?<version>.+)$
   osv_scanner: "2.8.0"
-  # renovate: datasource=npm depName=@playwright/cli
-  playwright_cli: "0.1.27"
   # renovate: datasource=npm depName=pnpm
   pnpm: "12.30.1"
   # renovate: datasource=github-releases depName=rtk-ai/rtk extractVersion=^v(?<version>.+)$

@@ -205,9 +205,38 @@
     merge_file: "{{ local_home }}/.cursor/cli-config.json"
     merge_values: "{{ cursor_cli_settings }}"
 
-# Mac: macos role runs `cursor --install-extension` (local app).
+# On Debian, npm and node are the pinned ones of ~/.local/bin, and the prefix is ~/.local. On macOS they come from Homebrew.
+- name: Install playwright-cli at its pinned version
+  community.general.npm:
+    name: "@playwright/cli"
+    version: "{{ playwright_cli.version }}"
+    global: true
+    executable: "{{ bin_path ~ '/npm' if os_family == 'debian' else omit }}"
+  environment: "{{ {'PATH': bin_path ~ ':/opt/homebrew/bin:/usr/local/bin:' ~ (ansible_facts['env']['PATH'] | default(''))} | combine({'npm_config_prefix': local_home ~ '/.local'} if os_family == 'debian' else {}) }}"
+
+# A client run uses this Chromium. Chrome and the Chromium of the system do not start in the sandbox of a run.
+# On Debian, --with-deps calls sudo itself for the system libraries of the browser.
+- name: Install the browser of playwright-cli
+  ansible.builtin.command:
+    cmd: "playwright-cli install-browser chromium{{ ' --with-deps' if os_family == 'debian' else '' }}"
+    creates: "{{ local_home }}/{{ 'Library/Caches' if os_family == 'darwin' else '.cache' }}/ms-playwright/chromium-*"
+  environment:
+    PATH: "{{ bin_path }}:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
+
+# The local Cursor app of a Mac or of a Debian host with a screen. A headless run (--skip-tags gui) has no app.
+# A Mac gets the app by hand, so a missing `cursor` must not stop the run. On Debian the app comes from desktop_packages, so a failure is real.
+- name: Install the Cursor extensions of the desktop app
+  ansible.builtin.command: "cursor --install-extension {{ item }} --force"
+  loop: "{{ vscode.extensions.common + vscode.extensions.client }}"
+  register: cursor_desktop_ext
+  changed_when: "'already installed' not in (cursor_desktop_ext.stdout | default(''))"
+  failed_when: os_family == 'debian' and (cursor_desktop_ext.rc | default(1)) != 0
+  environment:
+    PATH: "/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('') }}"
+  tags: [gui]
+
 # SSH Linux: install into the remote server via the Cursor remote CLI once it exists
-# (created on first Remote SSH connect). client_extensions stay Mac-only.
+# (created on first Remote SSH connect). The client extensions stay with the local app.
 - name: Locate Cursor remote CLI
   ansible.builtin.shell: |
     set -euo pipefail

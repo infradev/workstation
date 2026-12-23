@@ -205,14 +205,6 @@
     npm_config_prefix: "{{ local_home }}/.local"
   loop: "{{ npm_packages }}"
 
-# The command calls sudo itself for the system libraries of the browser.
-- name: Install the browser of playwright-cli
-  ansible.builtin.command:
-    cmd: "{{ bin_path }}/playwright-cli install-browser chromium --with-deps"
-    creates: "{{ local_home }}/.cache/ms-playwright/chromium-*"
-  environment:
-    PATH: "{{ bin_path }}:{{ ansible_facts['env']['PATH'] }}"
-
 - name: Write tflint plugin config
   ansible.builtin.template:
     src: tflint.hcl.j2
@@ -268,8 +260,7 @@
     PIPX_HOME: /opt/pipx
     PIPX_BIN_DIR: /usr/local/bin
 
-# Cursor extensions for this host are installed in base/finalize.yml once
-# ~/.cursor-server exists (after the first Remote SSH connection).
+# The Cursor extensions, of the desktop app and of the Remote SSH server, are installed in base/finalize.yml.
 
 - name: Remove useless packages from the cache
   apt:

@@ -3,9 +3,8 @@ directories:
   - .claude
   - .claude/skills
   - .config/direnv
-  # Cursor user rules apply on the Mac client only.
-  - path: .cursor/rules
-    os_family: Darwin
+  # Cursor user rules apply where the Cursor app runs: a Mac, or a Debian host with a screen.
+  - .cursor/rules
   - .krew
   - .kube
   - .local/bin
@@ -26,6 +25,11 @@ krew_plugins:
   - get-all
   - ns
   - resource-capacity
+
+# The browser tool that a client run of the software factory drives. Finalize installs it with npm on Linux and macOS.
+playwright_cli:
+  # renovate: datasource=npm depName=@playwright/cli
+  version: "0.1.27"
 
 # npx tools, each pinned by its version. Finalize runs them on Linux and macOS.
 npx_versions:
@@ -50,7 +54,6 @@ files:
   - path: .cursor/rules/workstation.mdc
     template: cursor-rule.mdc.j2
     mode: "0644"
-    os_family: Darwin
   - path: .vimrc
   - path: home.code-workspace
     template: home.code-workspace.j2
@@ -108,6 +111,11 @@ vscode:
       - streetsidesoftware.code-spell-checker
       - timonwong.shellcheck
       - yzhang.markdown-all-in-one
+    # Only where the Cursor app runs (a Mac, or a Debian host with a screen), not in the server of a Remote SSH host.
+    # Cursor has its own Remote SSH and Dev Containers. It accepts the ms-vscode-remote IDs but installs nothing for them.
+    client:
+      - anysphere.remote-containers
+      - anysphere.remote-ssh
   settings: |
     {
       // Editor settings

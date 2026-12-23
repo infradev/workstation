@@ -16,6 +16,7 @@ import {
   ghExtensionRepos,
   isSorted,
   keysOf,
+  MACOS_TASKS,
   MACOS_VARS,
   RENOVATE,
   ROOT,
@@ -95,12 +96,15 @@ test('the tools of the software-factory repository are in the lists', () => {
   }
   // The sandbox of a run needs these two on Linux.
   for (const name of ['bubblewrap', 'socat']) if (!packages.includes(name)) fail(`${name} is not in packages`);
-  for (const key of ['claude_code', 'gitleaks', 'node', 'osv_scanner', 'playwright_cli', 'pnpm']) {
+  for (const key of ['claude_code', 'gitleaks', 'node', 'osv_scanner', 'pnpm']) {
     if (!versions.includes(key)) fail(`tool_versions has no ${key}`);
   }
-  if (get(macos, 'macos_tool_versions', 'playwright_cli') !== get(debian, 'tool_versions', 'playwright_cli')) {
-    fail('the macOS pin of playwright-cli differs from tool_versions.playwright_cli');
-  }
+  // One pin of playwright-cli, for Linux and macOS.
+  if (!/^\d+\.\d+\.\d+$/.test(String(get(yamlOf(BASE_VARS), 'playwright_cli', 'version')))) fail('playwright_cli.version is not a pin');
+  if (!/# renovate: datasource=npm depName=@playwright\/cli\n\s+version: "/.test(read(BASE_VARS)))
+    fail('playwright_cli.version has no Renovate comment');
+  if (/@playwright\/cli|playwright_cli|install-browser/.test(read(DEBIAN_TASKS) + read(DEBIAN_VARS) + read(MACOS_TASKS) + read(MACOS_VARS)))
+    fail('an OS role names playwright-cli again');
   // Claude Code is the one version that the factory tests, and apt holds it there.
   if (!packages.includes('claude-code={{ tool_versions.claude_code }}')) fail('claude-code is not pinned to tool_versions.claude_code');
   if (!read(DEBIAN_TASKS).includes('selection: hold')) fail('the debian role does not hold claude-code');

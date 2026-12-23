@@ -2,7 +2,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DEBIAN_TASKS, DEBIAN_VARS, get, MACOS_VARS, README, records, strings, yamlOf } from './support.mts';
+import {
+  BASE_VARS,
+  DEBIAN_TASKS,
+  DEBIAN_VARS,
+  FINALIZE,
+  get,
+  MACOS_TASKS,
+  MACOS_VARS,
+  README,
+  records,
+  strings,
+  yamlOf,
+} from './support.mts';
 
 const vars = yamlOf(DEBIAN_VARS);
 const repository = records(get(vars, 'repositories')).find((item) => item.name === 'google-chrome');
@@ -88,4 +100,21 @@ test('the package does not add its own copy of the repository, on any architectu
   assert.match(String(get(tasks[defaults], 'ansible.builtin.copy', 'content')), /repo_add_once="true"/);
   assert.deepEqual(tasks[defaults]?.tags, ['gui']);
   assert.equal(tasks[defaults]?.when, undefined, 'Chrome is installed on every architecture');
+});
+
+test('one task of finalize installs the Cursor extensions into the local app, on a Mac and on a host with a screen', () => {
+  const base = yamlOf(BASE_VARS);
+  assert.deepEqual(strings(get(base, 'vscode', 'extensions', 'client')), ['anysphere.remote-containers', 'anysphere.remote-ssh']);
+  const finalize = records(yamlOf(FINALIZE));
+  const install = finalize.filter((task) => /cursor extensions of the desktop app/i.test(String(task.name)));
+  assert.equal(install.length, 1);
+  assert.deepEqual(install[0]?.tags, ['gui'], 'a headless run with --skip-tags gui has no local Cursor');
+  assert.equal(install[0]?.['ansible.builtin.command'], 'cursor --install-extension {{ item }} --force');
+  assert.equal(install[0]?.loop, '{{ vscode.extensions.common + vscode.extensions.client }}');
+  assert.equal(install[0]?.when, undefined, 'the same task runs on macOS and on Debian');
+  assert.equal(install[0]?.ignore_errors, undefined, 'a failure on Debian stops the run');
+  assert.match(String(install[0]?.failed_when), /os_family == 'debian'/);
+  for (const path of [DEBIAN_TASKS, MACOS_TASKS])
+    assert.ok(!/--install-extension/.test(readFileSync(path, 'utf8')), `${path} installs extensions again`);
+  assert.equal(get(yamlOf(MACOS_VARS), 'client_extensions'), undefined, 'the client extensions are one list in the base role');
 });
