@@ -84,10 +84,6 @@ homebrew_cask:
   - tailscale-app
   - xquartz
 
-client_extensions:
-  - ms-vscode-remote.remote-containers
-  - ms-vscode-remote.remote-ssh
-
 # The browser tool that a client run of the software factory drives. The version is the one of tool_versions in the debian role.
 macos_tool_versions:
   # renovate: datasource=npm depName=@playwright/cli

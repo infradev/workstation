@@ -47,7 +47,7 @@
 
 - name: Install VSCode Extensions
   command: "cursor --install-extension {{ item }} --force"
-  loop: "{{ vscode.extensions.common + client_extensions }}"
+  loop: "{{ vscode.extensions.common + vscode.extensions.client }}"
   ignore_errors: yes
 
 - name: Install playwright-cli at its pinned version

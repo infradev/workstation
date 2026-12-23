@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DEBIAN_TASKS, DEBIAN_VARS, get, MACOS_VARS, README, records, strings, yamlOf } from './support.mts';
+import { BASE_VARS, DEBIAN_TASKS, DEBIAN_VARS, get, MACOS_VARS, README, records, strings, yamlOf } from './support.mts';
 
 const vars = yamlOf(DEBIAN_VARS);
 const repository = records(get(vars, 'repositories')).find((item) => item.name === 'google-chrome');
@@ -88,4 +88,18 @@ test('the package does not add its own copy of the repository, on any architectu
   assert.match(String(get(tasks[defaults], 'ansible.builtin.copy', 'content')), /repo_add_once="true"/);
   assert.deepEqual(tasks[defaults]?.tags, ['gui']);
   assert.equal(tasks[defaults]?.when, undefined, 'Chrome is installed on every architecture');
+});
+
+test('a host with a screen installs the Cursor extensions into the local app, as a Mac does', () => {
+  const base = yamlOf(BASE_VARS);
+  assert.deepEqual(strings(get(base, 'vscode', 'extensions', 'client')), [
+    'ms-vscode-remote.remote-containers',
+    'ms-vscode-remote.remote-ssh',
+  ]);
+  const install = tasks[named(/cursor extensions of the desktop app/i)] ?? {};
+  assert.deepEqual(install.tags, ['gui'], 'a headless run with --skip-tags gui has no local Cursor');
+  assert.equal(install['ansible.builtin.command'], 'cursor --install-extension {{ item }} --force');
+  assert.equal(install.loop, '{{ vscode.extensions.common + vscode.extensions.client }}');
+  assert.ok(named(/cursor extensions of the desktop app/i) > named(/packages of a desktop/i), 'the cursor package must come first');
+  assert.equal(get(yamlOf(MACOS_VARS), 'client_extensions'), undefined, 'the client extensions are one list in the base role');
 });

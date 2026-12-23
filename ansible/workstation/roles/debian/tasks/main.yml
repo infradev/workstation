@@ -152,6 +152,14 @@
   tags: [gui]
   when: (item.only_architecture | default(ansible_facts['architecture'])) == ansible_facts['architecture']
 
+# The Cursor app of a host with a screen, from desktop_packages. A Remote SSH server on this host gets the common extensions in finalize.
+- name: Install the Cursor extensions of the desktop app
+  ansible.builtin.command: "cursor --install-extension {{ item }} --force"
+  loop: "{{ vscode.extensions.common + vscode.extensions.client }}"
+  register: cursor_desktop_ext
+  changed_when: "'already installed' not in cursor_desktop_ext.stdout"
+  tags: [gui]
+
 - name: Install remote packages
   apt:
     deb: "{{ item }}"
@@ -268,7 +276,7 @@
     PIPX_HOME: /opt/pipx
     PIPX_BIN_DIR: /usr/local/bin
 
-# Cursor extensions for this host are installed in base/finalize.yml once
+# The Remote SSH server of Cursor on this host gets its extensions in base/finalize.yml once
 # ~/.cursor-server exists (after the first Remote SSH connection).
 
 - name: Remove useless packages from the cache

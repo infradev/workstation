@@ -205,9 +205,9 @@
     merge_file: "{{ local_home }}/.cursor/cli-config.json"
     merge_values: "{{ cursor_cli_settings }}"
 
-# Mac: macos role runs `cursor --install-extension` (local app).
+# Local Cursor app: the macos role, and the debian role with the tag gui, run `cursor --install-extension`.
 # SSH Linux: install into the remote server via the Cursor remote CLI once it exists
-# (created on first Remote SSH connect). client_extensions stay Mac-only.
+# (created on first Remote SSH connect). The client extensions stay with the local app.
 - name: Locate Cursor remote CLI
   ansible.builtin.shell: |
     set -euo pipefail
