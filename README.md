@@ -123,7 +123,7 @@ The tests are TypeScript that Node.js runs itself. Install the dependencies with
 
 `pnpm run verify-provision` checks packages, pinned binaries, Krew plugins and the tenv-managed tools on a provisioned machine. No job of the CI runs it. It needs the Node.js of the playbook on `PATH` (24.12 or later), and `gh extension list` needs a login, so run it with `GH_TOKEN` set.
 
-`.github/workflows/lint.yml` runs on push, pull request and `workflow_dispatch`, and runs the hooks of `.pre-commit-config.yaml`. Run them from this repository:
+`.github/workflows/lint.yml` runs on push, pull request and `workflow_dispatch`, and runs the hooks of `.pre-commit-config.yaml`. The `ansible-lint` hook takes `community.general` from the `ansible` package of PyPI and runs offline, so a down Ansible Galaxy does not fail it. The `ansible` job of the `workstation` workflow installs the collection from Galaxy and tries again on a failure. Run the hooks from this repository:
 
 ```sh
 pre-commit run --all-files

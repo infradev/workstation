@@ -3,3 +3,5 @@ profile: min
 exclude_paths:
   - .github
   - tests
+# The hook gets community.general from the `ansible` package of PyPI (.pre-commit-config.yaml), and a down Ansible Galaxy must not fail it.
+offline: true

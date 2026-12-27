@@ -33,8 +33,11 @@ repos:
         # only has 3.14, and a 3.14 pin fails on Ubuntu 24.04 and Macs whose
         # pre-commit is 3.12. python3 uses the interpreter running pre-commit.
         language_version: python3
+        # The `ansible` package carries community.general, which requirements.yml names, so the hook needs no download from Ansible
+        # Galaxy. `offline: true` in .ansible-lint stops ansible-lint from installing the requirements.
         additional_dependencies:
           - ansible-core>=2.19.0
+          - ansible>=12.0.0
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.11.0.1-1
