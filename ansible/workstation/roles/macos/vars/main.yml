@@ -1,6 +1,7 @@
 homebrew:
   - age
   - ansible
+  - argocd
   - aws-iam-authenticator
   - awscli
   - bash
