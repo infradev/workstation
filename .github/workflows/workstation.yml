@@ -22,7 +22,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ansible-core
-          ansible-galaxy collection install community.general
+          # Ansible Galaxy answers 503 now and then, so the install tries again.
+          for wait in 15 30 60 120 0; do
+            ansible-galaxy collection install community.general && exit 0
+            sleep "$wait"
+          done
+          exit 1
       - name: Syntax-check the playbook
         working-directory: ansible/workstation
         run: ansible-playbook -i inventory ansible.yml --syntax-check
