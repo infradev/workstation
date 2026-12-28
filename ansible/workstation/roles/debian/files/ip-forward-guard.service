@@ -1,0 +1,21 @@
+# Written by the workstation playbook. Runs /usr/local/sbin/ip-forward-guard, which keeps net.ipv4.ip_forward at 1 for Docker.
+# Docker sets the IPv4 FORWARD policy to DROP only when it turns forwarding on itself, and /etc/sysctl.d/99-docker-ip-forward.conf turns it
+# on at boot, before Docker starts. So this unit sets DROP before systemd-sysctl.service runs. When that fails, the unit still starts, and the
+# guard turns forwarding off in its first pass, so the host does not forward under ACCEPT.
+[Unit]
+Description=Keep net.ipv4.ip_forward at 1 when a VPN client resets it
+DefaultDependencies=no
+Before=systemd-sysctl.service network-pre.target shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/sbin/iptables -w -P FORWARD DROP
+ExecStart=/usr/local/sbin/ip-forward-guard
+# 5 seconds between restarts stays under the start limit of systemd (5 starts in 10 seconds).
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=sysinit.target
