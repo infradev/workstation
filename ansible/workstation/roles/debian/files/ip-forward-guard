@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Keeps net.ipv4.ip_forward at 1 for Docker, and the IPv4 FORWARD policy at DROP. The AWS VPN Client sets the value to 0 after it creates tun0,
+# on connect and on reconnect, and /etc/sysctl.d applies only at boot. Docker sets DROP only when it turns forwarding on itself, and the
+# sysctl file turns it on before Docker starts. ip-forward-guard.service runs this script from boot. Each 2 seconds it:
+#   1. sets the policy to DROP when it is not DROP, and turns forwarding off when that fails, so the host does not forward under ACCEPT;
+#   2. adds a rule at the top of the DOCKER-USER chain, when Docker has made the chain and the rule is missing, that drops new connections
+#      that come in on a tun+ device, so that a peer of the VPN cannot reach a published port of a container. Replies to connections that
+#      containers open through the VPN still pass. When the rule cannot be added, it turns forwarding off;
+#   3. loads /etc/sysctl.d/99-docker-ip-forward.conf when the value is not 1.
+# Docker accepts its own traffic with its own iptables rules, so DROP and the DOCKER-USER rule need the iptables backend of Docker (the default).
+# IP_FORWARD_FILE, IP_FORWARD_IPTABLES and IP_FORWARD_SYSCTL replace the value file and the programs for tests/ip-forward.test.mts. The unit sets none.
+# No `set -e`: a failed read or a failed program prints a line, and the loop goes on.
+set -u
+
+value_file=${IP_FORWARD_FILE:-/proc/sys/net/ipv4/ip_forward}
+iptables=${IP_FORWARD_IPTABLES:-/usr/sbin/iptables}
+sysctl=${IP_FORWARD_SYSCTL:-/usr/sbin/sysctl}
+conf=/etc/sysctl.d/99-docker-ip-forward.conf
+tun_rule=(-i tun+ -m conntrack --ctstate NEW -j DROP)
+
+while :; do
+  { read -r value <"$value_file"; } 2>/dev/null || value=unreadable
+  policy=$("$iptables" -w -S FORWARD 2>/dev/null | head -n 1)
+  if [ "$policy" != "-P FORWARD DROP" ]; then
+    if "$iptables" -w -P FORWARD DROP; then
+      echo "ip-forward-guard: the FORWARD policy was '${policy:-unreadable}', set it to DROP"
+    else
+      if [ "$value" = 0 ] || "$sysctl" -q -w net.ipv4.ip_forward=0; then
+        echo "ip-forward-guard: $iptables -w -P FORWARD DROP failed, so net.ipv4.ip_forward stays 0" >&2
+      else
+        echo "ip-forward-guard: $iptables -w -P FORWARD DROP failed, and $sysctl could not turn forwarding off" >&2
+      fi
+      sleep 2
+      continue
+    fi
+  fi
+  # Before Docker starts there is no DOCKER-USER chain, and the guard waits for it without a message. After Docker makes the chain, or after a
+  # flush, the rule is missing for up to 2 seconds.
+  if ! "$iptables" -w -C DOCKER-USER "${tun_rule[@]}" 2>/dev/null && "$iptables" -w -S DOCKER-USER >/dev/null 2>&1; then
+    if "$iptables" -w -I DOCKER-USER "${tun_rule[@]}"; then
+      echo "ip-forward-guard: added the DOCKER-USER rule that drops new connections from tun+"
+    else
+      [ "$value" = 0 ] || "$sysctl" -q -w net.ipv4.ip_forward=0
+      echo "ip-forward-guard: $iptables -w -I DOCKER-USER ${tun_rule[*]} failed, so net.ipv4.ip_forward is turned off" >&2
+      sleep 2
+      continue
+    fi
+  fi
+  if [ "$value" != 1 ]; then
+    if "$sysctl" -q -p "$conf"; then
+      echo "ip-forward-guard: net.ipv4.ip_forward was $value, set it to 1"
+    else
+      echo "ip-forward-guard: net.ipv4.ip_forward is $value, and $sysctl -p $conf failed" >&2
+    fi
+  fi
+  sleep 2
+done

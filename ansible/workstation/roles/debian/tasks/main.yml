@@ -109,6 +109,11 @@
 
 - include_tasks: ssh_server.yml
 
+# Only a host with a screen on x86_64 gets the AWS VPN Client, the same scope as its wrapper below.
+- ansible.builtin.import_tasks: ip_forward.yml
+  tags: [gui]
+  when: ansible_facts['architecture'] == 'x86_64'
+
 # A held package is skipped by apt upgrade, so the pin stays between two runs. Install packages may still change a held package: it sets
 # allow_change_held_packages, and a new pin in the vars moves the host.
 - name: Hold the packages that have an exact version
