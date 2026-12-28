@@ -18,7 +18,10 @@
     ubuntu_codename: "{{ lookup('file', '/etc/os-release') | regex_search('(?m)^UBUNTU_CODENAME=(\\S+)', '\\1') | first }}"
     ubuntu_major_version: "{{ {'noble': '24', 'resolute': '26'}[ubuntu_codename] if ansible_facts['distribution'] in ['Linux Mint', 'LinuxMint'] else distribution_major_version }}"
     architecture: "{{ ansible_facts['architecture'] }}"
+  # Claude Code and APM read CLAUDE_CONFIG_DIR. A value from the shell that runs the playbook, for example a profile of a client, makes them
+  # install into that profile, which apm.lock.yaml does not record. Ansible merges this with the environment of each task.
   environment:
+    CLAUDE_CONFIG_DIR: "{{ local_home }}/.claude"
   roles:
     - role: base
     - role: debian
