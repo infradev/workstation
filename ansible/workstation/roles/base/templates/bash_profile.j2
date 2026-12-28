@@ -68,6 +68,11 @@ command -v mise >/dev/null 2>&1 && eval "$(mise activate bash)"
 # direnv (per-directory .envrc loading; global config at ~/.config/direnv/direnvrc)
 command -v direnv >/dev/null 2>&1 && eval "$(direnv hook bash)"
 
+# software-factory: begin
+# The factory command in every shell, not only in a client folder. The folder is the release worktree that `factory setup` makes.
+[ -d "$HOME/projects/software-factory-release/plugins/software-factory/scripts" ] && PATH="$HOME/projects/software-factory-release/plugins/software-factory/scripts:$PATH"
+# software-factory: end
+
 # krew
 export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
 

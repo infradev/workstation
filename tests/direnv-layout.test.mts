@@ -62,3 +62,25 @@ test('layout_uv keeps a .venv that is a link off PATH', (t) => {
 test('the prompt calls git by the system path', () => {
   assert.match(read(BASH_PROFILE), /command -p git/, 'the prompt in bash_profile.j2 does not call git by the system path (command -p git)');
 });
+
+// The factory section of the login profile puts the scripts folder of the release worktree on PATH, when the folder exists.
+const factorySection = section(read(BASH_PROFILE), /^# software-factory: begin[\s\S]*?^# software-factory: end/m);
+const FACTORY_SCRIPTS = 'projects/software-factory-release/plugins/software-factory/scripts';
+
+// Prints the first entry of PATH after the section ran with the given home folder.
+const firstOnPath = (home: string): string =>
+  spawnSync('bash', ['-c', 'PATH=/usr/bin:/bin; eval "$1"; echo "${PATH%%:*}"', '_', factorySection], {
+    env: { HOME: home, PATH: '/usr/bin:/bin' },
+    encoding: 'utf8',
+  }).stdout.trim();
+
+test('the profile puts the scripts folder of the factory release first on PATH when it exists', (t) => {
+  assert.ok(factorySection.length > 0, 'bash_profile.j2 has no software-factory section between its markers');
+  const home = tempDir(t, 'factory-path ');
+  mkdirSync(join(home, FACTORY_SCRIPTS), { recursive: true });
+  assert.equal(firstOnPath(home), join(home, FACTORY_SCRIPTS));
+});
+
+test('the profile leaves PATH alone on a host with no factory release folder', (t) => {
+  assert.equal(firstOnPath(tempDir(t, 'factory-path ')), '/usr/bin');
+});
