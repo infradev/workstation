@@ -1,0 +1,25 @@
+---
+# An editor and a few agents that watch files together run out of the default inotify limits, and a watcher then stops with ENOSPC.
+# A file in /etc/sysctl.d applies only at boot, so these tasks load it now when a live value differs. The file holds only the two
+# limits, so a host that has the same file from a person reports it as ok. The values in the last task are the values of the file.
+
+- name: Write the sysctl file of the inotify limits
+  ansible.builtin.copy:
+    src: 60-inotify.conf
+    dest: /etc/sysctl.d/60-inotify.conf
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Read the live inotify limits
+  ansible.builtin.slurp:
+    src: "/proc/sys/fs/inotify/{{ item }}"
+  loop: [max_user_watches, max_user_instances]
+  become: true
+  register: inotify_now
+
+- name: Load the inotify limits now
+  ansible.builtin.command: /usr/sbin/sysctl -p /etc/sysctl.d/60-inotify.conf
+  become: true
+  when: (inotify_now.results | map(attribute='content') | map('b64decode') | map('trim') | list) != ['524288', '1024']
