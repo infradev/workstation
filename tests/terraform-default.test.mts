@@ -29,28 +29,30 @@ test('the debian role installs the pinned Terraform and makes it the default, as
   assert.ok(main.indexOf('Install packages') < main.indexOf('Run commands'), 'tenv is installed before the commands run');
 });
 
-test('the macOS role reads the pin of the debian role under one name, after Homebrew installs tenv', () => {
-  const load = task(/read the terraform pin/i);
-  assert.equal(get(load, 'ansible.builtin.include_vars', 'file'), '{{ role_path }}/../debian/vars/main.yml');
-  assert.equal(get(load, 'ansible.builtin.include_vars', 'name'), 'debian_vars');
+test('the macOS role reads only the pin of the debian role, after Homebrew installs tenv', () => {
+  const load = get(task(/read the terraform pin/i), 'ansible.builtin.set_fact');
+  assert.equal(
+    get(load, 'terraform_pin'),
+    "{{ (lookup('file', role_path ~ '/../debian/vars/main.yml') | from_yaml).tool_versions.terraform }}",
+  );
+  assert.equal(get(load, 'tenv_dir'), '{{ local_home }}/.local/share/tenv');
   assert.ok(at(/install brew packages/i) < at(/read the terraform pin/i));
 });
 
 test('the macOS role installs the pinned Terraform and makes it the default, as the user, with a change only when it did one', () => {
-  const version = '{{ debian_vars.tool_versions.terraform }}';
   const install = task(/install the pinned terraform/i);
-  assert.equal(install['ansible.builtin.command'], `tenv terraform install ${version}`);
-  assert.equal(get(install, 'args', 'creates'), `${root}/${version}`);
+  assert.equal(install['ansible.builtin.command'], 'tenv terraform install {{ terraform_pin }}');
+  assert.equal(get(install, 'args', 'creates'), '{{ tenv_dir }}/Terraform/{{ terraform_pin }}');
   const use = task(/make the pinned terraform the default/i);
   assert.equal(
     use['ansible.builtin.shell'],
-    `grep -qx ${version} ${root}/version 2>/dev/null && echo unchanged || tenv terraform use ${version}`,
+    'grep -qx {{ terraform_pin }} {{ tenv_dir }}/Terraform/version 2>/dev/null && echo unchanged || tenv terraform use {{ terraform_pin }}',
   );
   assert.equal(use.changed_when, "'unchanged' not in tenv_use.stdout");
   assert.ok(at(/read the terraform pin/i) < at(/install the pinned terraform/i));
   assert.ok(at(/install the pinned terraform/i) < at(/make the pinned terraform the default/i));
   for (const item of [install, use]) {
     assert.equal(item.become, undefined, String(item.name));
-    assert.equal(get(item, 'environment', 'TENV_ROOT'), '{{ local_home }}/.local/share/tenv', String(item.name));
+    assert.equal(get(item, 'environment', 'TENV_ROOT'), '{{ tenv_dir }}', String(item.name));
   }
 });

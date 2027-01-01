@@ -46,22 +46,22 @@
   ignore_errors: yes
 
 # With no version installed, `terraform version` in a folder with no version file asks to install one, and exits 42 with no terminal.
-# The one Terraform pin is tool_versions.terraform of the debian role. The name keeps the other vars of that file out of this role.
+# The one Terraform pin is tool_versions.terraform of the debian role. from_yaml reads it as text, so no other value of that file is evaluated.
 - name: Read the Terraform pin of the debian role
-  ansible.builtin.include_vars:
-    file: "{{ role_path }}/../debian/vars/main.yml"
-    name: debian_vars
+  ansible.builtin.set_fact:
+    terraform_pin: "{{ (lookup('file', role_path ~ '/../debian/vars/main.yml') | from_yaml).tool_versions.terraform }}"
+    tenv_dir: "{{ local_home }}/.local/share/tenv"
 
 - name: Install the pinned Terraform with tenv
-  ansible.builtin.command: "tenv terraform install {{ debian_vars.tool_versions.terraform }}"
+  ansible.builtin.command: "tenv terraform install {{ terraform_pin }}"
   args:
-    creates: "{{ local_home }}/.local/share/tenv/Terraform/{{ debian_vars.tool_versions.terraform }}"
+    creates: "{{ tenv_dir }}/Terraform/{{ terraform_pin }}"
   environment:
-    TENV_ROOT: "{{ local_home }}/.local/share/tenv"
+    TENV_ROOT: "{{ tenv_dir }}"
 
 - name: Make the pinned Terraform the default of tenv
-  ansible.builtin.shell: "grep -qx {{ debian_vars.tool_versions.terraform }} {{ local_home }}/.local/share/tenv/Terraform/version 2>/dev/null && echo unchanged || tenv terraform use {{ debian_vars.tool_versions.terraform }}"
+  ansible.builtin.shell: "grep -qx {{ terraform_pin }} {{ tenv_dir }}/Terraform/version 2>/dev/null && echo unchanged || tenv terraform use {{ terraform_pin }}"
   environment:
-    TENV_ROOT: "{{ local_home }}/.local/share/tenv"
+    TENV_ROOT: "{{ tenv_dir }}"
   register: tenv_use
   changed_when: "'unchanged' not in tenv_use.stdout"
