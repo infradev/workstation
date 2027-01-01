@@ -114,6 +114,8 @@
   tags: [gui]
   when: ansible_facts['architecture'] == 'x86_64'
 
+- ansible.builtin.import_tasks: inotify.yml
+
 # A held package is skipped by apt upgrade, so the pin stays between two runs. Install packages may still change a held package: it sets
 # allow_change_held_packages, and a new pin in the vars moves the host.
 - name: Hold the packages that have an exact version
